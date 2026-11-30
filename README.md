@@ -17,7 +17,7 @@ same order in every cut; four cuts are defined in `reel/build.py`:
 | `serene30` | 29.5 s | One scene per temple, 4–5 s each (Rurikoin gets two views of the mirror table) |
 | `serene20` | 20 s | The same shape, six shots of 3–4 s |
 | `scenes30` | 30 s | Up to two scenes per temple, nine shots of about 3 s |
-| `scenes20` | 20 s | The same nine scenes at about 2 s each, with shorter dissolves |
+| `scenes20` | 20 s | The same nine scenes at 2 s each, with 0.4 s dissolves |
 
 `serene30`, shot by shot:
 
@@ -33,8 +33,10 @@ same order in every cut; four cuts are defined in `reel/build.py`:
 `scenes30` adds a second scene where the footage has one: the Benten-dō hall
 from the front at Daigo-ji, the bridge under a clearing sky at Eikando, the koi
 pond at Rurikoin and a sub-temple gate at Tofuku-ji, which leads into the view
-of Tsūten-kyō. Each temple's name shows over its first scene only, so the
-second is left clear. `scenes20` is the same sequence, tightened.
+of Tsūten-kyō. Each temple's name stays up through both of its scenes.
+`scenes20` is the same sequence, tightened: at that pace the Tofuku-ji focus
+pull would flash by, so it goes straight from the gate to the wide view,
+already in focus.
 
 Craft notes:
 
@@ -48,8 +50,11 @@ Craft notes:
 - After the focus lands at Tōfuku-ji the shot runs at one-third speed, with
   the in-between frames built from optical flow.
 - A light bloom lets the highlights breathe, like a diffusion filter.
-- Type is centred, fades slowly, sits on a soft dark band so it holds against
-  HDR highlights, and stays inside the Reels safe area.
+- White type is set at 75 % HLG signal, the HDR reference white (about
+  200 nits), so it does not glare against the scenery; the standard-range copy
+  gets brighter type, because tone mapping would turn that level grey. Type is
+  centred, sits on a soft dark band, stays readable for at least two seconds
+  and stays inside the Reels safe area.
 
 Two earlier cuts are in the history of this branch: a 43-second version ending
 on Mt. Fuji, and a 21-second version with a cut every 0.8 s.
@@ -77,13 +82,14 @@ the FluidR3_GM soundfont, Python 3 with `numpy`, `scipy`, `pillow`,
 cut=serene30                                      # or serene20, scenes30, scenes20
 reel/fetch_fonts.sh                               # title fonts -> reel/fonts
 music/render.sh $cut work/music                   # score -> work/music/momiji_$cut.wav
-python3 reel/build.py --cut $cut --clips <original clips> \
-        --music work/music/momiji_$cut.wav --out output/kyoto_$cut.mp4
+python3 reel/build.py --cut $cut --clips <original clips> --music work/music/momiji_$cut.wav \
+        --out output/kyoto_${cut}_hdr.mp4 --sdr-out output/kyoto_${cut}_sdr.mp4
 python3 reel/cover.py --clips <original clips> --out output/cover.jpg
 ```
 
-`build.py --preview` renders a half-size standard-range proxy; `--only <shot>`
-renders one shot; omitting `--music` writes a silent master. The shot lists,
+`--sdr-out` writes the standard-range copy in the same pass. `build.py
+--preview` renders a half-size standard-range proxy; `--only <shot>` renders
+one shot; omitting `--music` writes a silent master. The shot lists,
 dissolve points and title timings are the `CUTS` table at the top of
 `reel/build.py`.
 

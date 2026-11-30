@@ -2,7 +2,7 @@
 """Assemble the Kyoto reel (serene cuts, HDR).
 
     python3 reel/build.py --cut <name> --clips <dir with the original phone clips> --out <mp4>
-                          [--music <wav>] [--preview] [--only SHOT] [--no-text]
+                          [--sdr-out <mp4>] [--music <wav>] [--preview] [--only SHOT] [--no-text]
 
 Unhurried shots, each played in real time and joined by slow dissolves; the
 picture fades up from black and back down at the end.  Nothing is sped up and
@@ -96,7 +96,7 @@ CUTS = {
             place(5, "Kinkaku-ji", "金閣寺", 16.4, 99.0, 0.7),
         ],
     ),
-    # up to two scenes per temple; the name shows over the first, the second is left clear
+    # up to two scenes per temple; each name stays up through both
     "scenes30": dict(
         end=30.0, dissolve=24, fade_in=30, fade_out=54,
         shots=[
@@ -111,17 +111,17 @@ CUTS = {
             dict(KINKAKU, name="kinkaku", at=25.5, start=0.20, zoom=(1.00, 1.035)),
         ],
         text=[
-            ("title", None, 0.7, 3.2, 0.8, 0.7),
-            place(1, "Daigo-ji", "醍醐寺", 3.9, 6.3),
-            place(2, "Eikando", "永観堂", 6.9, 9.3),
-            place(3, "Rurikoin", "瑠璃光院", 12.9, 15.8),
-            place(4, "Tofuku-ji", "東福寺", 19.4, 21.8),
-            place(5, "Kinkaku-ji", "金閣寺", 25.9, 99.0, 0.7),
+            ("title", None, 0.3, 3.2, 0.6, 0.5),
+            place(1, "Daigo-ji", "醍醐寺", 3.4, 6.4, 0.45, 0.45),
+            place(2, "Eikando", "永観堂", 6.7, 12.3, 0.5, 0.5),
+            place(3, "Rurikoin", "瑠璃光院", 12.7, 18.8, 0.5, 0.5),
+            place(4, "Tofuku-ji", "東福寺", 19.2, 25.3, 0.5, 0.5),
+            place(5, "Kinkaku-ji", "金閣寺", 25.7, 99.0, 0.6),
         ],
     ),
-    # the same nine scenes in 20 seconds: about 2 s each, with shorter dissolves
+    # the same nine scenes in 20 seconds: about 2 s each, with 0.4 s dissolves
     "scenes20": dict(
-        end=20.0, dissolve=18, fade_in=24, fade_out=42,
+        end=20.0, dissolve=12, fade_in=18, fade_out=24,
         shots=[
             dict(POND, name="pond", at=0.0, start=4.40),
             dict(DAIGO_FRONT, name="daigo", at=3.0, start=5.90, zoom=(1.00, 1.015), focus=(0.50, 0.30)),
@@ -130,16 +130,18 @@ CUTS = {
             dict(RURI, name="ruri_pink", at=9.0, start=9.40),
             dict(RURI_KOI, name="ruri_koi", at=11.0, start=1.00, zoom=(1.00, 1.02)),
             dict(TOFUKU_GATE, name="gate", at=13.0, start=1.20, zoom=(1.00, 1.02)),
-            dict(TOFUKU, name="tofuku", at=15.0, start=3.30, slow=(36, 3)),
+            # the wide view only, already in focus: the short sharp tail of the clip at one-third speed
+            dict(TOFUKU, name="tofuku", at=15.0, start=4.30, slow=(0, 3)),
             dict(KINKAKU, name="kinkaku", at=17.0, start=0.50, zoom=(1.00, 1.025)),
         ],
         text=[
-            ("title", None, 0.5, 2.5, 0.6, 0.5),
-            place(1, "Daigo-ji", "醍醐寺", 2.8, 4.8, 0.5, 0.45),
-            place(2, "Eikando", "永観堂", 5.3, 7.4, 0.5, 0.45),
-            place(3, "Rurikoin", "瑠璃光院", 9.3, 11.3, 0.5, 0.45),
-            place(4, "Tofuku-ji", "東福寺", 13.3, 15.4, 0.5, 0.45),
-            place(5, "Kinkaku-ji", "金閣寺", 17.4, 99.0, 0.6),
+            # each name stays up through both scenes of its temple, at least 2 s fully readable
+            ("title", None, 0.0, 2.4, 0.4, 0.3),
+            place(1, "Daigo-ji", "醍醐寺", 2.4, 5.0, 0.3, 0.3),
+            place(2, "Eikando", "永観堂", 5.05, 8.95, 0.3, 0.3),
+            place(3, "Rurikoin", "瑠璃光院", 9.05, 12.95, 0.3, 0.3),
+            place(4, "Tofuku-ji", "東福寺", 13.05, 16.95, 0.3, 0.3),
+            place(5, "Kinkaku-ji", "金閣寺", 17.05, 99.0, 0.3),
         ],
     ),
 }
@@ -148,9 +150,11 @@ PLACES = 5
 VIGNETTE = 0.09     # corner darkening, in HLG signal
 GLOW = 0.16         # soft bloom around highlights, like a diffusion filter
 GLOW_SIGMA = 26     # pixels
-TEXT_WHITE = 0.93   # HLG signal for white type: bright, just under peak
-# soft dark band behind the type so it holds against HDR highlights: (centre y, sigma, strength)
-SCRIM = {"title": (1190, 250, 0.30), "place": (1338, 160, 0.34)}
+TEXT_WHITE = 0.75      # HLG signal for white type: HDR reference white (BT.2408), about 203 nits
+SDR_TEXT_WHITE = 0.92  # in the tone-mapped standard-range copy, where 0.75 would come out grey
+# soft dark band behind the type so it holds against bright scenery: (centre y, sigma, strength)
+SCRIM = {"title": (1190, 250, 0.24), "place": (1338, 160, 0.28)}
+SCRIM_LEAD = 0.2       # the band leads and trails the type by this much, so changeovers cross-fade
 
 DECODE = "zscale=min=2020_ncl:rin=limited:m=gbr:r=full,format=gbrp16le"
 ENCODE = "zscale=min=gbr:rin=full:m=2020_ncl:r=limited,format=yuv420p10le"
@@ -378,44 +382,60 @@ def smooth(u):
 
 class TextLayers:
     def __init__(self, text):
-        self.items = []
+        self.items = []   # (rgba, box, t0, t1, fade_in, fade_out)
+        runs = {}         # kind -> [[t0, t1, fade_in, fade_out]]: one band per run of consecutive labels
         for kind, payload, t0, t1, fi, fo in text:
             layer = titles.title_card() if kind == "title" else titles.place_label(*payload, total=PLACES)
             arr = np.asarray(layer, np.float32) / 255.0
             ys, xs = np.nonzero(arr[..., 3] > 0)
-            box = (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1)
+            self.items.append((arr, (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1), t0, t1, fi, fo))
+            spans = runs.setdefault(kind, [])
+            if spans and t0 - spans[-1][1] <= 0.6:  # the band holds steady while one name replaces another
+                spans[-1][1], spans[-1][3] = t1, fo
+            else:
+                spans.append([t0, t1, fi, fo])
+        self.bands = []
+        y = np.arange(H, dtype=np.float32)
+        for kind, spans in runs.items():
             cy, sigma, strength = SCRIM[kind]
-            y = np.arange(H, dtype=np.float32)
-            scrim = (strength * np.exp(-((y - cy) ** 2) / (2 * sigma ** 2)))[:, None, None]
-            self.items.append((arr, box, scrim, t0, t1, fi, fo))
+            band = (strength * np.exp(-((y - cy) ** 2) / (2 * sigma ** 2)))[:, None, None]
+            for t0, t1, fi, fo in spans:
+                self.bands.append((band, t0 - SCRIM_LEAD, t1 + SCRIM_LEAD, fi + SCRIM_LEAD, fo + SCRIM_LEAD))
 
-    def apply(self, frame, t):
-        for arr, (y0, y1, x0, x1), scrim, t0, t1, fi, fo in self.items:
+    def apply(self, frame, t, white):
+        for band, t0, t1, fi, fo in self.bands:
+            if t0 <= t < t1:
+                frame *= 1.0 - band * smooth(min((t - t0) / fi, (t1 - t) / fo))
+        for arr, (y0, y1, x0, x1), t0, t1, fi, fo in self.items:
             if not (t0 <= t < t1):
                 continue
-            a = smooth(min((t - t0) / fi, (t1 - t) / fo))
-            frame *= 1.0 - scrim * a
-            la = arr[y0:y1, x0:x1, 3:4] * a
-            frame[y0:y1, x0:x1] = frame[y0:y1, x0:x1] * (1 - la) + arr[y0:y1, x0:x1, :3] * (TEXT_WHITE * la)
+            la = arr[y0:y1, x0:x1, 3:4] * smooth(min((t - t0) / fi, (t1 - t) / fo))
+            frame[y0:y1, x0:x1] = frame[y0:y1, x0:x1] * (1 - la) + arr[y0:y1, x0:x1, :3] * (white * la)
         return frame
 
 
-def encoder(out_path, music, preview):
+def encoder(out_path, music, mode):
+    """mode: 'hdr' (HEVC Main 10, HLG), 'sdr' (tone-mapped H.264) or 'preview' (half-size sdr)."""
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb48le", "-s", f"{W}x{H}",
            "-r", str(FPS), "-i", "-"]
     if music:
         cmd += ["-i", music]
-    if preview:  # quick SDR proxy at half size
-        cmd += ["-vf", ENCODE + ",setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc,"
-                + TONEMAP + ",scale=540:960:flags=lanczos", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-                "-pix_fmt", "yuv420p"]
-    else:
+    if mode == "hdr":
         cmd += ["-vf", ENCODE, "-c:v", "libx265", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p10le",
                 "-tag:v", "hvc1", "-x265-params",
                 "colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc:range=limited:"
                 "repeat-headers=1:keyint=60:vbv-maxrate=14000:vbv-bufsize=28000:log-level=error",
                 "-color_primaries", "bt2020", "-color_trc", "arib-std-b67", "-colorspace", "bt2020nc",
                 "-color_range", "tv"]
+    else:
+        vf = ENCODE + ",setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc," + TONEMAP
+        quality = ["-preset", "veryfast", "-crf", "20"]
+        if mode == "preview":
+            vf += ",scale=540:960:flags=lanczos"
+        else:
+            quality = ["-profile:v", "high", "-preset", "slow", "-crf", "18", "-maxrate", "12M", "-bufsize", "24M"]
+        cmd += ["-vf", vf, "-c:v", "libx264", *quality, "-pix_fmt", "yuv420p", "-color_primaries", "bt709",
+                "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
     if music:
         cmd += ["-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest"]
     cmd += ["-movflags", "+faststart", out_path]
@@ -427,7 +447,8 @@ def main():
     ap.add_argument("--cut", default="serene30", choices=sorted(CUTS))
     ap.add_argument("--clips", required=True, help="directory with the original HDR phone clips")
     ap.add_argument("--music", help="soundtrack wav (omit for a silent master)")
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", required=True, help="HDR master (or the proxy, with --preview)")
+    ap.add_argument("--sdr-out", help="also write a full-size standard-range copy in the same pass")
     ap.add_argument("--preview", action="store_true", help="fast half-size SDR proxy")
     ap.add_argument("--only", help="render a single shot by name (no dissolves)")
     ap.add_argument("--no-text", action="store_true")
@@ -441,7 +462,12 @@ def main():
         if not shots:
             sys.exit(f"no shot named {args.only} in {args.cut}")
     first, last = (shots[0]["t0"], shots[-1]["t1"]) if args.only else (0, total)
-    enc = encoder(args.out, None if args.only else args.music, args.preview)
+    music = None if args.only else args.music
+    # (encoder, level of white type): the standard-range copy gets brighter type than the HDR master
+    outputs = [(encoder(args.out, music, "preview"), SDR_TEXT_WHITE)] if args.preview else \
+              [(encoder(args.out, music, "hdr"), TEXT_WHITE)]
+    if args.sdr_out and not args.preview:
+        outputs.append((encoder(args.sdr_out, music, "sdr"), SDR_TEXT_WHITE))
 
     live = []  # (shot, generator) currently on screen, oldest first
     pending = list(shots)
@@ -459,16 +485,18 @@ def main():
                 w = smooth((k - shot["t0"] + 1) / (cut["dissolve"] + 1))
                 frame = frame + (f - frame) * w
         live = [(s, g) for s, g in live if k + 1 < s["t1"]]
-        if text is not None:
-            frame = text.apply(frame, k / FPS)
-        if not args.only:
-            fade = smooth((k + 1) / cut["fade_in"]) * smooth((total - k) / cut["fade_out"])
+        fade = 1.0 if args.only else smooth((k + 1) / cut["fade_in"]) * smooth((total - k) / cut["fade_out"])
+        for i, (enc, white) in enumerate(outputs):
+            out = frame if i == len(outputs) - 1 else frame.copy()
+            if text is not None:
+                out = text.apply(out, k / FPS, white)
             if fade < 1.0:
-                frame = frame * fade
-        enc.stdin.write((np.clip(frame, 0, 1) * 65535 + 0.5).astype(np.uint16).tobytes())
-    enc.stdin.close()
-    if enc.wait() != 0:
-        sys.exit("encoder failed")
+                out = out * fade
+            enc.stdin.write((np.clip(out, 0, 1) * 65535 + 0.5).astype(np.uint16).tobytes())
+    for enc, _ in outputs:
+        enc.stdin.close()
+        if enc.wait() != 0:
+            sys.exit("encoder failed")
     print(f"wrote {args.out}  ({args.cut}, {(last - first) / FPS:.1f}s)")
 
 
