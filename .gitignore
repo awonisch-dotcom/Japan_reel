@@ -1,0 +1,9 @@
+# footage, renders and downloaded fonts stay out of the repository
+output/
+work/
+reel/fonts/
+*.mp4
+*.mov
+*.wav
+__pycache__/
+*.pyc
