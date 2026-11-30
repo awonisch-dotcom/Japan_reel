@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Assemble the Kyoto reel (serene cut, HDR).
+"""Assemble the Kyoto reel (serene cuts, HDR).
 
-    python3 reel/build.py --clips <dir with the original phone clips> --out <mp4>
-                          [--music <wav>] [--preview] [--only NAME] [--no-text]
+    python3 reel/build.py --cut <name> --clips <dir with the original phone clips> --out <mp4>
+                          [--music <wav>] [--preview] [--only SHOT] [--no-text]
 
-Seven unhurried shots, each played in real time and joined by one-second
-dissolves; the picture fades up from black and back down at the end.  Nothing
-is sped up and there are no hard cuts.  The phone shoots 10-bit HLG HDR and the
-reel stays in it from decode to encode (HEVC Main 10, BT.2020, HLG), the same
-format Instagram's own editor exports.
+Unhurried shots, each played in real time and joined by slow dissolves; the
+picture fades up from black and back down at the end.  Nothing is sped up and
+there are no hard cuts.  The phone shoots 10-bit HLG HDR and the reel stays in
+it from decode to encode (HEVC Main 10, BT.2020, HLG), the same format
+Instagram's own editor exports.
+
+Cuts (see CUTS below):
+  serene30   one scene per temple, 29.5 s
+  serene20   the same shape in 20 s
+  scenes30   up to two scenes per temple, 30 s
 """
 import argparse
 import glob
@@ -24,46 +29,96 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import titles  # noqa: E402
 
 W, H, FPS = 1080, 1920, 30
-DISSOLVE = 30          # frames; centred on each boundary below
-FADE_IN, FADE_OUT = 40, 54
 
 # --------------------------------------------------------------------- edit
-# `at` is where the dissolve into the shot is centred (seconds); the score
-# changes harmony at the same moments.  start: seconds into the source clip.
+# Shots: `at` is where the dissolve into the shot is centred (seconds); the
+# score changes harmony at the same moments.  start: seconds into the source.
 # zoom: (from, to) is a drift of a few percent over the whole shot, not a move.
 # stab: smoothing (in frames) of the measured hand-held camera path.
-SHOTS = [
-    # pond at Daigo-ji: the camera tilts up from the reflection to the maples
-    dict(name="pond", at=0.0, clip="20261127_135620", start=3.00, stab=12),
-    # 1 Daigo-ji: slow pan across the Benten-do hall, coming to rest
-    dict(name="daigo", at=5.0, clip="20261127_133641", start=2.00, stab=12),
-    # 2 Eikando: the pond in the rain
-    dict(name="eikando", at=9.0, clip="20261128_112904", start=0.50, stab=15,
-         zoom=(1.00, 1.03), focus=(0.60, 0.36)),
-    # 3 Rurikoin: the gold window in the mirror table ...
-    dict(name="ruri_gold", at=13.0, clip="20261128_092625", start=0.00, stab=12,
-         zoom=(1.10, 1.10), focus=(0.50, 0.22)),
-    # ... dissolving to the pink one as the pan settles
-    dict(name="ruri_pink", at=16.5, clip="20261128_092625", start=7.90, stab=12,
-         zoom=(1.10, 1.10), focus=(0.50, 0.22)),
-    # 4 Tofuku-ji: focus drifts from the leaves to Tsuten-kyo, then time slows
-    dict(name="tofuku", at=20.0, clip="20261129_115701", start=1.90, stab=10,
-         slow=(69, 3), hold_exposure=1.30, hold_strength=0.6),
-    # 5 Kinkaku-ji: held to the end
-    dict(name="kinkaku", at=24.5, clip="20261128_153619", start=0.00, stab=15,
-         zoom=(1.00, 1.035), focus=(0.52, 0.30), hold_exposure=1.0),
-]
-END = 29.5  # seconds
+# slow: (frames of real time, factor) - after that, time is stretched.
+# Text: (kind, payload, in_s, out_s, fade_in_s, fade_out_s).
+POND = dict(clip="20261127_135620", stab=12)           # tilt up from the reflection to the maples
+DAIGO_SUN = dict(clip="20261127_133641", stab=12)      # pan across the Benten-do hall, coming to rest
+DAIGO_FRONT = dict(clip="20261127_142737", stab=12)    # pan settling on the hall and its reflection
+EIKAN_RAIN = dict(clip="20261128_112904", stab=15, focus=(0.60, 0.36))
+EIKAN_BRIDGE = dict(clip="20261128_115033", stab=12, focus=(0.45, 0.36))
+RURI = dict(clip="20261128_092625", stab=12, zoom=(1.10, 1.10), focus=(0.50, 0.22))  # the mirror table
+RURI_KOI = dict(clip="20261128_094258", stab=15, focus=(0.50, 0.66))
+TOFUKU = dict(clip="20261129_115701", stab=10, hold_exposure=1.30, hold_strength=0.6)  # focus pull to Tsuten-kyo
+TOFUKU_GATE = dict(clip="20261129_114532", stab=15, focus=(0.50, 0.42))
+KINKAKU = dict(clip="20261128_153619", stab=15, focus=(0.52, 0.30), hold_exposure=1.0)
 
-# (kind, payload, in_s, out_s, fade_in_s, fade_out_s)
-TEXT = [
-    ("title", None, 0.9, 4.7, 0.9, 0.8),
-    ("place", (1, "Daigo-ji", "醍醐寺"), 5.7, 8.6, 0.7, 0.6),
-    ("place", (2, "Eikando", "永観堂"), 9.7, 12.6, 0.7, 0.6),
-    ("place", (3, "Rurikoin", "瑠璃光院"), 13.7, 19.6, 0.7, 0.6),
-    ("place", (4, "Tofuku-ji", "東福寺"), 20.7, 24.1, 0.7, 0.6),
-    ("place", (5, "Kinkaku-ji", "金閣寺"), 25.2, 99.0, 0.8, 0.6),
-]
+
+def place(number, latin, kanji, t0, t1, fade_in=0.6, fade_out=0.5):
+    return ("place", (number, latin, kanji), t0, t1, fade_in, fade_out)
+
+
+CUTS = {
+    # one scene per temple (Rurikoin: two views of the same room)
+    "serene30": dict(
+        end=29.5, dissolve=30, fade_in=40, fade_out=54,
+        shots=[
+            dict(POND, name="pond", at=0.0, start=3.00),
+            dict(DAIGO_SUN, name="daigo", at=5.0, start=2.00),
+            dict(EIKAN_RAIN, name="eikando", at=9.0, start=0.50, zoom=(1.00, 1.03)),
+            dict(RURI, name="ruri_gold", at=13.0, start=0.00),
+            dict(RURI, name="ruri_pink", at=16.5, start=7.90),
+            dict(TOFUKU, name="tofuku", at=20.0, start=1.90, slow=(69, 3)),
+            dict(KINKAKU, name="kinkaku", at=24.5, start=0.00, zoom=(1.00, 1.035)),
+        ],
+        text=[
+            ("title", None, 0.9, 4.7, 0.9, 0.8),
+            place(1, "Daigo-ji", "醍醐寺", 5.7, 8.6, 0.7, 0.6),
+            place(2, "Eikando", "永観堂", 9.7, 12.6, 0.7, 0.6),
+            place(3, "Rurikoin", "瑠璃光院", 13.7, 19.6, 0.7, 0.6),
+            place(4, "Tofuku-ji", "東福寺", 20.7, 24.1, 0.7, 0.6),
+            place(5, "Kinkaku-ji", "金閣寺", 25.2, 99.0, 0.8, 0.6),
+        ],
+    ),
+    # the same shape in 20 seconds: six shots of 3 to 4 seconds
+    "serene20": dict(
+        end=20.0, dissolve=26, fade_in=30, fade_out=46,
+        shots=[
+            dict(POND, name="pond", at=0.0, start=4.00),
+            dict(DAIGO_SUN, name="daigo", at=3.5, start=3.00),
+            dict(EIKAN_RAIN, name="eikando", at=6.5, start=1.00, zoom=(1.00, 1.025)),
+            dict(RURI, name="ruri_pink", at=9.5, start=8.40),
+            dict(TOFUKU, name="tofuku", at=12.5, start=2.60, slow=(54, 3)),
+            dict(KINKAKU, name="kinkaku", at=16.0, start=0.30, zoom=(1.00, 1.03)),
+        ],
+        text=[
+            ("title", None, 0.7, 3.2, 0.8, 0.7),
+            place(1, "Daigo-ji", "醍醐寺", 3.9, 6.3),
+            place(2, "Eikando", "永観堂", 6.9, 9.3),
+            place(3, "Rurikoin", "瑠璃光院", 9.9, 12.3),
+            place(4, "Tofuku-ji", "東福寺", 12.9, 15.8),
+            place(5, "Kinkaku-ji", "金閣寺", 16.4, 99.0, 0.7),
+        ],
+    ),
+    # up to two scenes per temple; the name shows over the first, the second is left clear
+    "scenes30": dict(
+        end=30.0, dissolve=24, fade_in=30, fade_out=54,
+        shots=[
+            dict(POND, name="pond", at=0.0, start=4.00),
+            dict(DAIGO_FRONT, name="daigo", at=3.5, start=5.30, zoom=(1.00, 1.02), focus=(0.50, 0.30)),
+            dict(EIKAN_RAIN, name="eikan_rain", at=6.5, start=1.00, zoom=(1.00, 1.025)),
+            dict(EIKAN_BRIDGE, name="eikan_bridge", at=9.5, start=2.00, zoom=(1.00, 1.025)),
+            dict(RURI, name="ruri_pink", at=12.5, start=8.00),
+            dict(RURI_KOI, name="ruri_koi", at=16.0, start=0.60, zoom=(1.00, 1.03)),
+            dict(TOFUKU, name="tofuku", at=19.0, start=2.60, slow=(54, 3)),
+            dict(TOFUKU_GATE, name="gate", at=22.5, start=0.90, zoom=(1.00, 1.03)),
+            dict(KINKAKU, name="kinkaku", at=25.5, start=0.20, zoom=(1.00, 1.035)),
+        ],
+        text=[
+            ("title", None, 0.7, 3.2, 0.8, 0.7),
+            place(1, "Daigo-ji", "醍醐寺", 3.9, 6.3),
+            place(2, "Eikando", "永観堂", 6.9, 9.3),
+            place(3, "Rurikoin", "瑠璃光院", 12.9, 15.8),
+            place(4, "Tofuku-ji", "東福寺", 19.4, 22.3),
+            place(5, "Kinkaku-ji", "金閣寺", 25.9, 99.0, 0.7),
+        ],
+    ),
+}
 PLACES = 5
 
 VIGNETTE = 0.09     # corner darkening, in HLG signal
@@ -78,13 +133,18 @@ ENCODE = "zscale=min=gbr:rin=full:m=2020_ncl:r=limited,format=yuv420p10le"
 TONEMAP = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
            "zscale=t=bt709:m=bt709:r=tv,format=yuv420p,eq=gamma=1.06:saturation=1.03")
 
-# frame ranges on the timeline: each shot runs half a dissolve past its boundaries
-TOTAL = int(round(END * FPS))
-for _i, _s in enumerate(SHOTS):
-    _nxt = SHOTS[_i + 1]["at"] if _i + 1 < len(SHOTS) else END
-    _s["t0"] = max(0, int(round(_s["at"] * FPS)) - DISSOLVE // 2)
-    _s["t1"] = min(TOTAL, int(round(_nxt * FPS)) + DISSOLVE // 2)
-    _s["frames"] = _s["t1"] - _s["t0"]
+
+def timeline(cut):
+    """Frame ranges of a cut: each shot runs half a dissolve past its boundaries."""
+    total = int(round(cut["end"] * FPS))
+    half = cut["dissolve"] // 2
+    shots = []
+    for i, shot in enumerate(cut["shots"]):
+        nxt = cut["shots"][i + 1]["at"] if i + 1 < len(cut["shots"]) else cut["end"]
+        t0 = max(0, int(round(shot["at"] * FPS)) - half)
+        t1 = min(total, int(round(nxt * FPS)) + half)
+        shots.append(dict(shot, t0=t0, t1=t1, frames=t1 - t0))
+    return shots, total
 
 
 # ------------------------------------------------------- HLG transfer curve
@@ -174,7 +234,7 @@ def smooth_path(cam, sigma):
     The path is extended by point reflection before filtering, so a camera
     that is still moving when the shot begins or ends is not dragged back.
     """
-    pad = int(3 * sigma)
+    pad = min(int(3 * sigma), len(cam) - 2)
     head = 2 * cam[0] - cam[pad:0:-1]
     tail = 2 * cam[-1] - cam[-2:-pad - 2:-1]
     ext = np.concatenate([head, cam, tail])
@@ -293,9 +353,9 @@ def smooth(u):
 
 
 class TextLayers:
-    def __init__(self):
+    def __init__(self, text):
         self.items = []
-        for kind, payload, t0, t1, fi, fo in TEXT:
+        for kind, payload, t0, t1, fi, fo in text:
             layer = titles.title_card() if kind == "title" else titles.place_label(*payload, total=PLACES)
             arr = np.asarray(layer, np.float32) / 255.0
             ys, xs = np.nonzero(arr[..., 3] > 0)
@@ -340,6 +400,7 @@ def encoder(out_path, music, preview):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--cut", default="serene30", choices=sorted(CUTS))
     ap.add_argument("--clips", required=True, help="directory with the original HDR phone clips")
     ap.add_argument("--music", help="soundtrack wav (omit for a silent master)")
     ap.add_argument("--out", required=True)
@@ -348,9 +409,14 @@ def main():
     ap.add_argument("--no-text", action="store_true")
     args = ap.parse_args()
 
-    text = None if args.no_text else TextLayers()
-    shots = [s for s in SHOTS if not args.only or s["name"] == args.only]
-    first, last = (shots[0]["t0"], shots[-1]["t1"]) if args.only else (0, TOTAL)
+    cut = CUTS[args.cut]
+    shots, total = timeline(cut)
+    text = None if args.no_text else TextLayers(cut["text"])
+    if args.only:
+        shots = [s for s in shots if s["name"] == args.only]
+        if not shots:
+            sys.exit(f"no shot named {args.only} in {args.cut}")
+    first, last = (shots[0]["t0"], shots[-1]["t1"]) if args.only else (0, total)
     enc = encoder(args.out, None if args.only else args.music, args.preview)
 
     live = []  # (shot, generator) currently on screen, oldest first
@@ -366,19 +432,20 @@ def main():
             if frame is None:
                 frame = f
             else:  # the newer shot dissolves in over the older one
-                w = smooth((k - shot["t0"] + 1) / (DISSOLVE + 1))
+                w = smooth((k - shot["t0"] + 1) / (cut["dissolve"] + 1))
                 frame = frame + (f - frame) * w
         live = [(s, g) for s, g in live if k + 1 < s["t1"]]
         if text is not None:
             frame = text.apply(frame, k / FPS)
-        fade = smooth((k + 1) / FADE_IN) * smooth((TOTAL - k) / FADE_OUT) if not args.only else 1.0
-        if fade < 1.0:
-            frame = frame * fade
+        if not args.only:
+            fade = smooth((k + 1) / cut["fade_in"]) * smooth((total - k) / cut["fade_out"])
+            if fade < 1.0:
+                frame = frame * fade
         enc.stdin.write((np.clip(frame, 0, 1) * 65535 + 0.5).astype(np.uint16).tobytes())
     enc.stdin.close()
     if enc.wait() != 0:
         sys.exit("encoder failed")
-    print(f"wrote {args.out}  ({(last - first) / FPS:.1f}s)")
+    print(f"wrote {args.out}  ({args.cut}, {(last - first) / FPS:.1f}s)")
 
 
 if __name__ == "__main__":

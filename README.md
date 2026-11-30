@@ -1,15 +1,24 @@
 # Autumn in Kyoto — reel
 
-A 30-second vertical reel (1080×1920, 30 fps, HDR) cut from phone footage of
-Kyoto's autumn colours, with an original soundtrack. This repository holds the
-edit as code: the score, the shot list and the scripts that render both. The
-footage and the rendered video are not stored here.
+A vertical reel (1080×1920, 30 fps, HDR) cut from phone footage of Kyoto's
+autumn colours, with an original soundtrack. This repository holds the edit as
+code: the score, the shot lists and the scripts that render both. The footage
+and the rendered videos are not stored here.
 
-## The cut
+## The cuts
 
-Serene rather than fast: seven unhurried shots, each played in real time and
-joined by one-second dissolves. The picture fades up from black and back down
-at the end. Nothing is sped up and there are no hard cuts.
+Serene rather than fast: unhurried shots, each played in real time and joined
+by slow dissolves. The picture fades up from black and back down at the end.
+Nothing is sped up and there are no hard cuts. Five temples, numbered, in the
+same order in every cut; three cuts are defined in `reel/build.py`:
+
+| Cut | Length | Shape |
+|---|---|---|
+| `serene30` | 29.5 s | One scene per temple, 4–5 s each (Rurikoin gets two views of the mirror table) |
+| `serene20` | 20 s | The same shape, six shots of 3–4 s |
+| `scenes30` | 30 s | Up to two scenes per temple, nine shots of about 3 s |
+
+`serene30`, shot by shot:
 
 | Time | Picture | Music |
 |---|---|---|
@@ -20,6 +29,11 @@ at the end. Nothing is sped up and there are no hard cuts.
 | 0:20 | 4 / 5 Tofuku-ji — focus drifts from the leaves to Tsūten-kyō, then time slows | A held breath, then three steps up |
 | 0:24 | 5 / 5 Kinkaku-ji — held to the end, fade to black | Home; the bell again |
 
+`scenes30` adds a second scene where the footage has one: the Benten-dō hall
+from the front at Daigo-ji, the bridge under a clearing sky at Eikando, the koi
+pond at Rurikoin and a sub-temple gate at Tofuku-ji. Each temple's name shows
+over its first scene only, so the second is left clear.
+
 Craft notes:
 
 - The phone records 10-bit HLG HDR and the reel stays in it end to end (HEVC
@@ -28,8 +42,7 @@ Craft notes:
 - Hand-held pans and tilts are stabilised by following a smoothed version of
   the measured camera path, which takes out the shake and softens the starts
   and stops without changing where the camera goes.
-- The two still shots drift in by about three percent over five seconds. That
-  is the only zoom in the piece.
+- The still shots drift in by about three percent. That is the only zoom.
 - After the focus lands at Tōfuku-ji the shot runs at one-third speed, with
   the in-between frames built from optical flow.
 - A light bloom lets the highlights breathe, like a diffusion filter.
@@ -41,14 +54,15 @@ on Mt. Fuji, and a 21-second version with a cut every 0.8 s.
 
 ## The music — "Momiji" (紅葉)
 
-An original piece written for this cut in `music/compose.py`: F major at
-60 BPM, no percussion — soft piano figures, a warm pad, and koto and shakuhachi
-trading unhurried phrases. The harmony changes where the picture dissolves.
-The script writes a MIDI file; `music/render.sh` renders it with FluidSynth in
-a large hall and brings it to −16 LUFS.
+An original piece in `music/compose.py`: F major at 60 BPM, no percussion —
+soft piano figures, a warm pad, and koto and shakuhachi trading unhurried
+phrases. The harmony changes where the picture dissolves, so each cut has its
+own variant of the piece with the same name. The script writes a MIDI file;
+`music/render.sh` renders it with FluidSynth in a large hall and brings it to
+−16 LUFS.
 
 Because it is original, the track is free of any third-party music rights. To
-use a song from Instagram's library instead, upload the silent master and add
+use a song from Instagram's library instead, upload a silent master and add
 the song in the app.
 
 ## Rebuilding
@@ -58,15 +72,18 @@ the FluidR3_GM soundfont, Python 3 with `numpy`, `scipy`, `pillow`,
 `opencv-python-headless` and `mido`.
 
 ```sh
+cut=serene30                                      # or serene20, scenes30
 reel/fetch_fonts.sh                               # title fonts -> reel/fonts
-music/render.sh work/music                        # score -> work/music/momiji.wav
-python3 reel/build.py --clips <original clips> --music work/music/momiji.wav --out output/kyoto_reel_hdr.mp4
+music/render.sh $cut work/music                   # score -> work/music/momiji_$cut.wav
+python3 reel/build.py --cut $cut --clips <original clips> \
+        --music work/music/momiji_$cut.wav --out output/kyoto_$cut.mp4
 python3 reel/cover.py --clips <original clips> --out output/cover.jpg
 ```
 
 `build.py --preview` renders a half-size standard-range proxy; `--only <shot>`
-renders one shot; omitting `--music` writes a silent master. The shot list,
-dissolve points and title timings are the tables at the top of `reel/build.py`.
+renders one shot; omitting `--music` writes a silent master. The shot lists,
+dissolve points and title timings are the `CUTS` table at the top of
+`reel/build.py`.
 
 ## Credits
 
