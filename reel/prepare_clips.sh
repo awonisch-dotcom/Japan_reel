@@ -6,7 +6,7 @@
 set -euo pipefail
 src="${1:?source dir}"; dst="${2:?output dir}"
 mkdir -p "$dst"
-tm="zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p"
+tm="zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p"
 for f in "$src"/*.mp4; do
   # uploads are named <id>-YYYYMMDD_HHMMSS_1.mp4 -> YYYYMMDD_HHMMSS.mp4
   name="$(basename "$f" | sed -E 's/^[0-9a-f]{8}-//; s/_1\.mp4$/.mp4/')"

@@ -74,17 +74,20 @@ def swell(ch, bar0, beat0, bar1, beat1, v0, v1, steps=16):
 
 # ---------------------------------------------------------------- instruments
 KOTO, HARP, STR, SHAKU, BASS, TAIKO, PIANO, CEL, PAD, DR = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+TOM, RISE = 10, 11  # stick/skin layer for the taiko, reverse-cymbal riser
 SETUP = {
     #        program vol pan reverb
     KOTO:  (107, 118, 56, 70),
-    HARP:  (46, 74, 82, 75),
+    HARP:  (46, 90, 82, 75),
     STR:   (48, 82, 64, 85),
-    SHAKU: (77, 92, 72, 95),
+    SHAKU: (77, 88, 72, 95),
     BASS:  (32, 92, 64, 20),
-    TAIKO: (116, 112, 60, 65),
-    PIANO: (0, 62, 46, 70),
-    CEL:   (8, 70, 88, 95),
+    TAIKO: (116, 100, 60, 65),
+    PIANO: (0, 88, 46, 70),
+    CEL:   (8, 88, 88, 95),
     PAD:   (89, 58, 64, 90),
+    TOM:   (117, 118, 60, 55),
+    RISE:  (119, 74, 64, 60),
 }
 for ch, (prog, vol, pan, rev) in SETUP.items():
     add(0, mido.Message("program_change", channel=ch, program=prog), 0)
@@ -92,7 +95,7 @@ for ch, (prog, vol, pan, rev) in SETUP.items():
     cc(ch, 10, pan)
     cc(ch, 91, rev)
     cc(ch, 11, 127)
-cc(DR, 7, 84)
+cc(DR, 7, 100)
 cc(DR, 91, 60)
 
 # ------------------------------------------------------------------- harmony
@@ -131,7 +134,7 @@ def section(bar):
 
 
 # ----------------------------------------------------------- pad and strings
-PADV = {"intro": 52, "A": 56, "B": 64, "lift": 70, "climax": 86, "outro": 58}
+PADV = {"intro": 52, "A": 64, "B": 70, "lift": 74, "climax": 90, "outro": 58}
 for bar, chords in PROG.items():
     sec = section(bar)
     for name, beat, length in chords:
@@ -139,13 +142,14 @@ for bar, chords in PROG.items():
         if bar == 18:
             continue  # bar 17 chord is held through 18
         dur = length if bar != 17 else 8
+        lift = 12 if bar == 17 else 0  # the final chord has to carry the ring-out
         for p in voicing:
-            note(PAD, p, bar, beat, dur - 0.05, PADV[sec] - 6, human=0)
+            note(PAD, p, bar, beat, dur - 0.05, PADV[sec] - 6 + lift, human=0)
             if sec != "intro":
-                note(STR, p, bar, beat, dur - 0.05, PADV[sec], human=0)
+                note(STR, p, bar, beat, dur - 0.05, PADV[sec] + lift, human=0)
         if sec == "climax":  # widen the strings an octave up
             for p in voicing[1:3]:
-                note(STR, n(p) + 12, bar, beat, dur - 0.05, PADV[sec] - 8, human=0)
+                note(STR, n(p) + 12, bar, beat, dur - 0.05, PADV[sec] - 12, human=0)
 
 # expression shaping for the sustained instruments
 for ch in (STR, PAD):
@@ -154,11 +158,12 @@ for ch in (STR, PAD):
     swell(ch, 7, 1, 10, 4, 100, 108)
     swell(ch, 11, 1, 11, 4.9, 84, 127, steps=24)
     swell(ch, 12, 1, 15, 4, 127, 118)
-    swell(ch, 16, 1, 17, 1, 104, 92)
-    swell(ch, 17, 1, 18, 4.9, 92, 0, steps=40)
+    swell(ch, 16, 1, 17, 1, 104, 112)
+    swell(ch, 17, 1, 18, 3, 112, 104)            # hold under the end card ...
+    swell(ch, 18, 3, 18, 4.9, 104, 72, steps=16)  # ... the master fade does the rest
 
 # ---------------------------------------------------------------------- harp
-ARPV = {"A": 50, "B": 58, "climax": 72, "outro": 46}
+ARPV = {"A": 58, "B": 64, "climax": 78, "outro": 50}
 for bar, chords in PROG.items():
     sec = section(bar)
     if sec in ("intro", "lift") or bar >= 17:
@@ -169,7 +174,8 @@ for bar, chords in PROG.items():
         for i in range(steps):
             p = n(arp[i % len(arp)])
             accent = 8 if i % 4 == 0 else 0
-            note(HARP, p, bar, beat + i * 0.5, 1.4, ARPV[sec] + accent)
+            left = length - i * 0.5  # beats until the chord changes
+            note(HARP, p, bar, beat + i * 0.5, min(1.4, left + 0.2), ARPV[sec] + accent)
             if sec == "climax" and i % 2 == 1:  # shimmer an octave up
                 note(HARP, p + 12, bar, beat + i * 0.5, 1.0, ARPV[sec] - 14)
 
@@ -182,11 +188,11 @@ for bar, chords in PROG.items():
         bass, voicing, _ = CH[name]
         hits = [beat] if sec in ("A", "outro") else [beat, beat + 2] if length == 4 else [beat]
         if sec == "climax":
-            hits = [beat + k for k in range(int(length))]
+            hits = [beat, beat + 2]
         for h in hits:
             vel = {"A": 44, "B": 50, "climax": 62, "outro": 42}[sec] + (6 if h == beat else 0)
             for j, p in enumerate(voicing):  # gently rolled
-                note(PIANO, p, bar, h + j * 0.03, 1.8 if sec != "climax" else 0.95, vel, human=2)
+                note(PIANO, p, bar, h + j * 0.03, 1.8, vel, human=2)
 
 # ---------------------------------------------------------------------- bass
 for bar, chords in PROG.items():
@@ -242,6 +248,10 @@ MEL = [
 ]
 for bar, beat, p, dur, vel in MEL:
     note(KOTO, p, bar, beat, dur + 0.6, vel)  # let plucked strings ring over
+# strings sing the tune in the climax: the koto gives the attack, they give the sustain
+for bar, beat, p, dur, vel in MEL:
+    if 12 <= bar <= 15 and dur >= 1.0:
+        note(STR, p, bar, beat, dur - 0.05, 108, human=0)
 # octave doubling in the climax for weight
 for bar, beat, p, dur, vel in MEL:
     if 12 <= bar <= 15:
@@ -260,11 +270,11 @@ SH = [
     (9, 1.0, "C5", 2.9, 76), (9, 4.0, "A4", 1.0, 72),
     (10, 1.0, "A4", 1.9, 74), (10, 3.0, "D5", 2.0, 80),
     (11, 1.0, "C5", 1.9, 82), (11, 3.0, "E5", 2.0, 92),
-    # climax: carries the tune with the koto
-    (12, 1.0, "A5", 1.9, 100), (12, 3.0, "C6", 0.95, 98), (12, 4.0, "A5", 1.0, 94),
-    (13, 1.0, "G5", 1.45, 98), (13, 2.5, "A5", 0.5, 92), (13, 3.0, "G5", 0.95, 94), (13, 4.0, "E5", 1.0, 90),
-    (14, 1.0, "F5", 1.9, 98), (14, 3.0, "A5", 0.95, 96), (14, 4.0, "F5", 1.0, 92),
-    (15, 1.0, "D5", 1.45, 94), (15, 2.5, "F5", 0.5, 88), (15, 3.0, "D5", 0.95, 88), (15, 4.0, "C5", 1.0, 84),
+    # climax: long tones a third, fifth or sixth under the koto, never on its pitch
+    (12, 1.0, "C5", 3.95, 92),
+    (13, 1.0, "E5", 2.95, 92), (13, 4.0, "C5", 0.95, 84),
+    (14, 1.0, "D5", 3.95, 90),
+    (15, 1.0, "A4", 2.95, 88), (15, 4.0, "G4", 0.95, 80),
     (16, 1.0, "Bb4", 1.9, 70), (16, 3.0, "G4", 1.9, 66),
     (17, 1.0, "A4", 5.0, 64),
 ]
@@ -272,7 +282,7 @@ for bar, beat, p, dur, vel in SH:
     note(SHAKU, p, bar, beat, dur, vel, human=6)
 swell(SHAKU, 7, 1, 10, 4.9, 84, 112)
 swell(SHAKU, 11, 1, 11, 4.9, 96, 127)
-swell(SHAKU, 12, 1, 15, 4.9, 127, 112)
+swell(SHAKU, 12, 1, 15, 4.9, 118, 108)
 swell(SHAKU, 16, 1, 17, 1, 100, 96)
 swell(SHAKU, 17, 1, 18, 2, 96, 0, steps=32)
 
@@ -280,8 +290,10 @@ swell(SHAKU, 17, 1, 18, 2, 96, 0, steps=32)
 for bar, beat, p, dur, vel in MEL:
     if 12 <= bar <= 15 and dur >= 1.0:
         note(CEL, n(p) + 12, bar, beat, dur, vel - 44)
-note(CEL, "F6", 18, 1.0, 3.0, 58)
-note(CEL, "C7", 18, 1.5, 3.0, 46)
+note(CEL, "F6", 18, 1.0, 3.0, 72)
+note(CEL, "C7", 18, 2.0, 3.0, 60)
+note(KOTO, "C5", 18, 1.0, 3.0, 58, human=2)
+note(KOTO, "F5", 18, 1.06, 3.0, 66, human=2)
 
 # --------------------------------------------------------------- percussion
 LOW, MID = n("F2"), n("C3")
@@ -289,20 +301,21 @@ LOW, MID = n("F2"), n("C3")
 
 def taiko(bar, beat, vel, pitch=LOW):
     note(TAIKO, pitch, bar, beat, 1.5, vel, human=3)
+    note(TOM, pitch + 7, bar, beat, 1.0, vel - 2, human=3)
 
 
 def drum(bar, beat, key, vel):
     note(DR, key, bar, beat, 0.25, vel, human=3)
 
 
-BELLTREE, SHAKER, TRI = 84, 82, 81
+BELLTREE, SHAKER, TRI, RIM = 84, 82, 81, 77  # 77 = low wood block, the taiko rim "ka"
 drum(1, 1.0, BELLTREE, 46)
 drum(3, 1.0, TRI, 40)
 for bar in range(7, 11):
     taiko(bar, 1.0, 78)
     taiko(bar, 3.5, 46, MID)
     for i in range(8):
-        drum(bar, 1 + i * 0.5, SHAKER, 30 if i % 2 == 0 else 20)
+        drum(bar, 1 + i * 0.5, SHAKER, 44 if i % 2 == 0 else 30)
 drum(7, 1.0, TRI, 44)
 # lift: accelerating roll
 for beat, vel in [(1.0, 62), (2.0, 68), (3.0, 74), (3.5, 78), (4.0, 86), (4.25, 92), (4.5, 100), (4.75, 110)]:
@@ -315,8 +328,14 @@ for bar in range(12, 16):
     taiko(bar, 4.0, 58, MID)
     taiko(bar, 4.5, 70, MID)
     for i in range(8):
-        drum(bar, 1 + i * 0.5, SHAKER, 46 if i % 2 == 0 else 30)
-drum(12, 1.0, 49, 54)  # one soft cymbal bloom on the arrival
+        drum(bar, 1 + i * 0.5, SHAKER, 58 if i % 2 == 0 else 40)
+    drum(bar, 2.5, RIM, 52)
+    drum(bar, 4.5, RIM, 58)
+drum(12, 1.0, 49, 92)  # cymbal bloom on the arrival (the white flash on Kinkaku-ji)
+drum(12, 1.0, 57, 72)
+# reverse cymbal: the FluidR3 sample peaks 1.33 s after note-on at key 60 and stops
+# at 1.40 s, so start it 1.40 s (1120 ticks) before the bar-12 downbeat
+notes.append([RISE, 60, 11 * BAR - 1120, 11 * BAR + 40, 96])
 taiko(16, 1.0, 76)
 taiko(17, 1.0, 64)
 drum(17, 1.0, BELLTREE, 50)
