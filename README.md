@@ -10,7 +10,7 @@ and the rendered videos are not stored here.
 Serene rather than fast: unhurried shots, each played in real time and joined
 by slow dissolves. The picture fades up from black and back down at the end.
 Nothing is sped up and there are no hard cuts. Five temples, numbered, in the
-same order in every cut; four cuts are defined in `reel/build.py`:
+same order in every cut; five cuts are defined in `reel/build.py`:
 
 | Cut | Length | Shape |
 |---|---|---|
@@ -18,6 +18,7 @@ same order in every cut; four cuts are defined in `reel/build.py`:
 | `serene20` | 20 s | The same shape, six shots of 3–4 s |
 | `scenes30` | 30 s | Up to two scenes per temple, nine shots of about 3 s |
 | `scenes20` | 20 s | The same nine scenes at 2 s each, with 0.4 s dissolves |
+| `scenes16` | 16 s | Seven scenes: one each for Eikando and Rurikoin, the gate and wide view at Tofuku-ji |
 
 `serene30`, shot by shot:
 
@@ -79,7 +80,7 @@ the FluidR3_GM soundfont, Python 3 with `numpy`, `scipy`, `pillow`,
 `opencv-python-headless` and `mido`.
 
 ```sh
-cut=serene30                                      # or serene20, scenes30, scenes20
+cut=serene30                                      # or serene20, scenes30, scenes20, scenes16
 reel/fetch_fonts.sh                               # title fonts -> reel/fonts
 music/render.sh $cut work/music                   # score -> work/music/momiji_$cut.wav
 python3 reel/build.py --cut $cut --clips <original clips> --music work/music/momiji_$cut.wav \

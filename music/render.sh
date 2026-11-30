@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # compose -> FluidSynth (large hall) -> trim and fades -> gentle EQ and loudness
 # usage: music/render.sh <variant> <workdir>   (writes <workdir>/momiji_<variant>.wav)
-#        variants: serene30, serene20, scenes30, scenes20
+#        variants: serene30, serene20, scenes30, scenes20, scenes16
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 variant="${1:?variant}"

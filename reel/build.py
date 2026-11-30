@@ -15,6 +15,7 @@ Cuts (see CUTS below):
   serene20   the same shape in 20 s
   scenes30   up to two scenes per temple, 30 s
   scenes20   the same nine scenes in 20 s
+  scenes16   seven scenes in 16 s
 """
 import argparse
 import glob
@@ -143,6 +144,28 @@ CUTS = {
             place(3, "Rurikoin", "瑠璃光院", 9.05, 12.95, 0.3, 0.3),
             place(4, "Tofuku-ji", "東福寺", 13.05, 16.95, 0.3, 0.3),
             place(5, "Kinkaku-ji", "金閣寺", 17.05, 99.0, 0.3),
+        ],
+    ),
+    # 16 seconds: seven scenes.  Eikando and Rurikoin keep one scene each, and 2.5 s so their
+    # names stay readable for 2 s; Tofuku-ji keeps the gate leading into the wide view.
+    "scenes16": dict(
+        end=16.0, dissolve=12, fade_in=15, fade_out=18,
+        shots=[
+            dict(POND, name="pond", at=0.0, start=4.90),
+            dict(DAIGO_FRONT, name="daigo", at=2.0, start=5.70, zoom=(1.00, 1.015), focus=(0.50, 0.30)),
+            dict(EIKAN_RAIN, name="eikan_rain", at=4.5, start=1.20, zoom=(1.00, 1.02)),
+            dict(RURI, name="ruri_pink", at=7.0, start=9.00),
+            dict(TOFUKU_GATE, name="gate", at=9.5, start=1.20, zoom=(1.00, 1.02)),
+            dict(TOFUKU, name="tofuku", at=11.5, start=4.30, slow=(0, 3)),
+            dict(KINKAKU, name="kinkaku", at=13.5, start=0.50, zoom=(1.00, 1.025)),
+        ],
+        text=[
+            ("title", None, 0.0, 1.85, 0.4, 0.3),
+            place(1, "Daigo-ji", "醍醐寺", 1.9, 4.45, 0.25, 0.25),
+            place(2, "Eikando", "永観堂", 4.45, 6.95, 0.25, 0.25),
+            place(3, "Rurikoin", "瑠璃光院", 6.95, 9.45, 0.25, 0.25),
+            place(4, "Tofuku-ji", "東福寺", 9.45, 13.45, 0.25, 0.25),
+            place(5, "Kinkaku-ji", "金閣寺", 13.45, 99.0, 0.25),
         ],
     ),
 }
