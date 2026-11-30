@@ -10,9 +10,13 @@ transitions -> titles -> encode.  The cut is locked to the score: 100 BPM,
 one bar = 2.4 s = 72 frames, and every picture cut lands on a bar line.
 """
 import argparse
+import hashlib
+import inspect
+import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image
@@ -150,9 +154,14 @@ def grade(frame, gain=1.0, sat=1.0):
     return x
 
 
-def render_shot(shot, clips_dir):
-    """Yield graded float frames (H, W, 3) in 0..1 for one shot."""
-    n = shot["frames"]
+def render_shot(shot, clips_dir, extra=0):
+    """Yield graded float frames (H, W, 3) in 0..1 for one shot.
+
+    `extra` frames are rendered past the out point as a handle for a dissolve
+    into the next shot, so the outgoing picture keeps moving under the mix.
+    """
+    nominal = shot["frames"]
+    n = nominal + extra
     speed = shot.get("speed", 1)
     path = os.path.join(clips_dir, shot["clip"] + ".mp4")
     src = read_frames(path, shot["start"], n * speed)
@@ -204,7 +213,7 @@ def render_shot(shot, clips_dir):
         gains = gaussian_filter1d(target / luma, 1.5, mode="nearest")
 
     for i, f in enumerate(frames):
-        u = i / max(1, n - 1)
+        u = i / max(1, nominal - 1)
         ease = u * u * (3 - 2 * u) * 0.35 + u * 0.65  # mostly linear, soft ends
         z = (z0 + (z1 - z0) * ease) * z_stab
         out = affine(f, z, focus, tuple(shifts[i]))
@@ -227,6 +236,9 @@ class TextLayers:
             box = (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1)
             self.items.append((kind, arr, box, t0, t1, fi, fo))
         self.scrim = np.asarray(titles.bottom_scrim(), np.float32)[..., 3:4] / 255.0
+
+    def active(self, t):
+        return any(t0 <= t < t1 for _, _, _, t0, t1, _, _ in self.items)
 
     def apply(self, frame, t):
         for kind, arr, box, t0, t1, fi, fo in self.items:
@@ -270,6 +282,50 @@ def encoder(out_path, music, preview):
     return subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
 
+# ------------------------------------------------------------------ cache
+# Each shot is rendered once to a raw RGB file and reused until its entry in
+# SHOTS, the grade or the frame pipeline changes, so adjusting one shot or a
+# title does not re-render the others.  Shots render in parallel.
+def cache_path(shot, extra, clips_dir, cache_dir):
+    clip = os.path.join(clips_dir, shot["clip"] + ".mp4")
+    st = os.stat(clip)
+    code = "".join(inspect.getsource(f) for f in (read_frames, phase_shift, small_gray, affine, grade, render_shot))
+    key = json.dumps([shot, extra, GAMMA_LIFT, SATURATION, VIGNETTE, SHUTTER, st.st_size, int(st.st_mtime), code],
+                     sort_keys=True, ensure_ascii=False)
+    return os.path.join(cache_dir, f"{shot['name']}-{hashlib.sha1(key.encode()).hexdigest()[:12]}.rgb")
+
+
+def render_to_cache(job):
+    shot, extra, clips_dir, path = job
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "wb") as f:
+        for frame in render_shot(shot, clips_dir, extra):
+            f.write((np.clip(frame, 0, 1) * 255 + 0.5).astype(np.uint8).tobytes())
+    os.replace(tmp, path)
+    return shot["name"]
+
+
+def cached_shots(wanted, clips_dir, cache_dir, jobs):
+    """Render whatever is missing; return {name: memmap of (frames, H, W, 3) uint8}."""
+    os.makedirs(cache_dir, exist_ok=True)
+    paths, todo = {}, []
+    for shot, extra in wanted:
+        path = cache_path(shot, extra, clips_dir, cache_dir)
+        paths[shot["name"]] = (path, shot["frames"] + extra)
+        for old in os.listdir(cache_dir):  # drop superseded renders of this shot
+            if old.startswith(shot["name"] + "-") and os.path.join(cache_dir, old) != path:
+                os.remove(os.path.join(cache_dir, old))
+        if not os.path.exists(path):
+            todo.append((shot, extra, clips_dir, path))
+    if todo:
+        print(f"rendering {len(todo)} shot(s): " + ", ".join(j[0]["name"] for j in todo), flush=True)
+        todo.sort(key=lambda j: -j[0]["frames"] * j[0].get("speed", 1))  # longest first
+        with ProcessPoolExecutor(max_workers=max(1, min(jobs, len(todo)))) as pool:
+            for name in pool.map(render_to_cache, todo):
+                print(f"  rendered {name}", flush=True)
+    return {name: np.memmap(path, np.uint8, "r", shape=(n, H, W, 3)) for name, (path, n) in paths.items()}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--clips", required=True, help="directory with the tone-mapped SDR clips")
@@ -278,27 +334,48 @@ def main():
     ap.add_argument("--preview", action="store_true", help="fast half-size render")
     ap.add_argument("--only", help="render a single shot by name")
     ap.add_argument("--no-text", action="store_true")
+    ap.add_argument("--cache", help="directory for rendered shots (default: work/cache next to reel/)")
+    ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1), help="shots rendered in parallel")
     args = ap.parse_args()
 
-    shots = [s for s in SHOTS if not args.only or s["name"] == args.only]
+    here = os.path.dirname(os.path.abspath(__file__))
+    cache_dir = args.cache or os.path.join(os.path.dirname(here), "work", "cache")
+    names = [s["name"] for s in SHOTS]
+    if args.only and args.only not in names:
+        sys.exit(f"no shot named {args.only!r}; shots: {', '.join(names)}")
+    first = names.index(args.only) if args.only else 0
+    last = first + 1 if args.only else len(SHOTS)
     total = sum(s["frames"] for s in SHOTS)
+
+    # a shot that dissolves in needs the shot before it, rendered with a handle
+    handle = [SHOTS[i + 1].get("dissolve", 0) if i + 1 < len(SHOTS) else 0 for i in range(len(SHOTS))]
+    lo = first - 1 if first > 0 and SHOTS[first].get("dissolve") else first
+    frames = cached_shots([(SHOTS[i], handle[i]) for i in range(lo, last)], args.clips, cache_dir, args.jobs)
+
     text = None if args.no_text else TextLayers()
     enc = encoder(args.out, None if args.only else args.music, args.preview)
-
-    k = 0 if not args.only else sum(s["frames"] for s in SHOTS[: [s["name"] for s in SHOTS].index(args.only)])
-    prev = None
-    for shot in shots:
-        tail = prev
-        for i, frame in enumerate(render_shot(shot, args.clips)):
+    k = sum(s["frames"] for s in SHOTS[:first])
+    for idx in range(first, last):
+        shot = SHOTS[idx]
+        src = frames[shot["name"]]
+        mix = shot.get("dissolve", 0) if idx > 0 else 0
+        tail = frames[SHOTS[idx - 1]["name"]][SHOTS[idx - 1]["frames"]:] if mix else None
+        for i in range(shot["frames"]):
+            t = k / FPS
+            plain = not (shot.get("flash") and i < 9) and i >= mix and k >= 10 and k < total - 40 \
+                and (text is None or not text.active(t))
+            if plain:  # nothing to composite: pass the rendered frame straight through
+                enc.stdin.write(src[i].tobytes())
+                k += 1
+                continue
+            frame = src[i].astype(np.float32) / 255.0
             if shot.get("flash") and i < 9:  # bloom of light on the downbeat
                 wgt = 0.85 * (1 - i / 9) ** 2
                 frame = frame + (1.0 - frame) * wgt
-            if shot.get("dissolve") and tail is not None and i < shot["dissolve"]:
-                wgt = (i + 1) / (shot["dissolve"] + 1)
+            if i < mix:  # cross-dissolve from the previous shot, which keeps moving
+                wgt = (i + 1) / (mix + 1)
                 wgt = wgt * wgt * (3 - 2 * wgt)
-                frame = tail * (1 - wgt) + frame * wgt
-            prev = frame.copy()
-            t = k / FPS
+                frame = tail[i].astype(np.float32) / 255.0 * (1 - wgt) + frame * wgt
             if text is not None:
                 frame = text.apply(frame, t)
             if k < 10:  # fade up from black
