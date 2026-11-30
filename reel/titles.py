@@ -1,7 +1,8 @@
 """Text layers for the reel, rendered once with Pillow as full-frame RGBA images.
 
-Everything stays inside the Instagram Reels safe area: nothing in the top
-~250 px, the bottom ~420 px or the right-hand ~130 px of the 1080x1920 frame.
+All type is centred, like a reel made in the Instagram editor, and stays inside
+the Reels safe area: nothing in the top ~250 px, the bottom ~420 px or the
+right-hand ~130 px of the 1080x1920 frame.
 """
 import os
 
@@ -10,39 +11,38 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 W, H = 1080, 1920
 FONT_DIR = os.environ.get("REEL_FONTS", os.path.join(os.path.dirname(__file__), "fonts"))
 
-
-def font(name, size):
-    return ImageFont.truetype(os.path.join(FONT_DIR, name), size)
-
-
-LATIN_LIGHT = "CormorantGaramond-300.ttf"
 LATIN = "CormorantGaramond-500.ttf"
 LATIN_BOLD = "CormorantGaramond-600.ttf"
 MINCHO = "ShipporiMincho-500.ttf"
 MINCHO_BOLD = "ShipporiMincho-600.ttf"
+WHITE = (255, 255, 255, 255)
+SOFT = (255, 255, 255, 215)
+
+
+def font(name, size):
+    return ImageFont.truetype(os.path.join(FONT_DIR, name), size)
 
 
 def tracked_width(draw, text, fnt, tracking):
     return sum(draw.textlength(c, font=fnt) for c in text) + tracking * (len(text) - 1)
 
 
-def draw_tracked(draw, xy, text, fnt, tracking, fill, anchor="l"):
-    """Horizontal text with letter-spacing. anchor: 'l' left or 'm' centred on x."""
-    x, y = xy
-    if anchor == "m":
-        x -= tracked_width(draw, text, fnt, tracking) / 2
+def centred(draw, y, text, fnt, tracking, fill=WHITE, cx=W / 2):
+    """Letter-spaced text centred on cx; returns its width."""
+    width = tracked_width(draw, text, fnt, tracking)
+    x = cx - width / 2
     for c in text:
         draw.text((x, y), c, font=fnt, fill=fill)
         x += draw.textlength(c, font=fnt) + tracking
+    return width
 
 
-def with_shadow(layer, blur=14, strength=0.55, offset=(0, 3)):
-    """Soft dark halo behind the glyphs so white text holds on bright foliage."""
+def with_shadow(layer, blur=16, strength=0.6, offset=(0, 3)):
+    """Soft dark halo behind the glyphs so white type holds on bright foliage."""
     alpha = layer.split()[3]
-    shadow_a = alpha.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: min(255, int(v * 2.2 * strength)))
-    tight_a = alpha.filter(ImageFilter.GaussianBlur(3)).point(lambda v: min(255, int(v * 1.2 * strength)))
     out = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-    for a in (shadow_a, tight_a):
+    for radius, gain in ((blur, 2.2), (4, 1.3)):
+        a = alpha.filter(ImageFilter.GaussianBlur(radius)).point(lambda v, g=gain: min(255, int(v * g * strength)))
         sh = Image.new("RGBA", layer.size, (0, 0, 0, 0))
         sh.putalpha(a)
         shifted = Image.new("RGBA", layer.size, (0, 0, 0, 0))
@@ -51,65 +51,32 @@ def with_shadow(layer, blur=14, strength=0.55, offset=(0, 3)):
     return Image.alpha_composite(out, layer)
 
 
-def place_label(kanji, latin, x=92, top=600):
-    """Vertical kanji (tategaki) with the romanised name running alongside."""
+def title_card(cy=640):
+    """AUTUMN IN / KYOTO / 京都 / FIVE TEMPLES."""
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    kf = font(MINCHO_BOLD, 84)
-    step = 96
-    for i, ch in enumerate(kanji):
-        d.text((x + 42, top + i * step + 42), ch, font=kf, fill=(255, 255, 255, 255), anchor="mm")
-    col_h = len(kanji) * step - 12
-    # hairline + rotated latin
-    lx = x + 108
-    d.line([(lx, top + 4), (lx, top + col_h)], fill=(255, 255, 255, 190), width=2)
-    lf = font(LATIN_BOLD, 42)
-    text = latin.upper()
-    tw = int(tracked_width(d, text, lf, 9)) + 8
-    strip = Image.new("RGBA", (tw, 68), (0, 0, 0, 0))
-    draw_tracked(ImageDraw.Draw(strip), (2, 6), text, lf, 9, (255, 255, 255, 255))
-    strip = strip.rotate(-90, expand=True)
-    layer.alpha_composite(strip, (lx + 14, top + 2))
-    return with_shadow(layer)
-
-
-def title_card(cy=760):
-    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    cx = W // 2
-    white = (255, 255, 255, 255)
-    draw_tracked(d, (cx + 9, cy - 202), "JAPAN  ·  AUTUMN 2026", font(LATIN_BOLD, 44), 14, white, anchor="m")
-    big = font(LATIN, 232)
-    draw_tracked(d, (cx + 16, cy - 150), "KYOTO", big, 32, white, anchor="m")
-    # kanji flanked by hairlines
-    kf = font(MINCHO, 76)
-    kw = tracked_width(d, "京都", kf, 44)
-    ky = cy + 122
-    draw_tracked(d, (cx + 22, ky), "京都", kf, 44, white, anchor="m")
+    cx = W / 2
+    centred(d, cy - 222, "AUTUMN IN", font(LATIN_BOLD, 66), 22)
+    centred(d, cy - 150, "KYOTO", font(LATIN, 232), 32)
+    kf = font(MINCHO, 78)
+    kw = centred(d, cy + 122, "京都", kf, 46)
     for sign in (-1, 1):
         x0 = cx + sign * (kw / 2 + 44)
-        d.line([(x0, ky + 56), (x0 + sign * 150, ky + 56)], fill=(255, 255, 255, 200), width=2)
-    return with_shadow(layer, blur=18, strength=0.6)
+        d.line([(x0, cy + 178), (x0 + sign * 150, cy + 178)], fill=(255, 255, 255, 210), width=3)
+    centred(d, cy + 258, "FIVE TEMPLES", font(LATIN_BOLD, 58), 20)
+    return with_shadow(layer, blur=20, strength=0.65)
 
 
-def end_card():
+def place_label(number, latin, kanji, total=5, cy=1345):
+    """Numbered place card in the lower third: 1 / 5, name, kanji."""
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    cx, cy = W // 2, 1010
-    white = (255, 255, 255, 255)
-    draw_tracked(d, (cx + 11, cy - 150), "ありがとう", font(MINCHO, 104), 22, white, anchor="m")
-    d.line([(cx - 90, cy + 8), (cx + 90, cy + 8)], fill=(255, 255, 255, 200), width=2)
-    draw_tracked(d, (cx + 8, cy + 36), "ARIGATŌ, JAPAN", font(LATIN_BOLD, 46), 16, white, anchor="m")
-    draw_tracked(d, (cx + 6, cy + 108), "NOVEMBER 2026", font(LATIN, 32), 12, (255, 255, 255, 235), anchor="m")
-    return with_shadow(layer, blur=20, strength=0.7)
-
-
-def bottom_scrim(strength=0.42):
-    """Gentle darkening behind the end card so it reads over the moving fields."""
-    import numpy as np
-
-    y = np.linspace(0, 1, H)[:, None]
-    a = np.exp(-((y - 0.535) ** 2) / (2 * 0.13 ** 2)) * strength
-    arr = np.zeros((H, W, 4), np.uint8)
-    arr[..., 3] = (np.repeat(a, W, axis=1) * 255).astype(np.uint8)
-    return Image.fromarray(arr, "RGBA")
+    cx = W / 2
+    nf = font(MINCHO_BOLD, 50)  # lining figures; the Garamond's old-style ones read too small
+    nw = centred(d, cy - 172, f"{number} / {total}", nf, 8)
+    for sign in (-1, 1):
+        x0 = cx + sign * (nw / 2 + 30)
+        d.line([(x0, cy - 136), (x0 + sign * 84, cy - 136)], fill=(255, 255, 255, 210), width=3)
+    centred(d, cy - 96, latin.upper(), font(LATIN_BOLD, 108), 12)
+    centred(d, cy + 34, kanji, font(MINCHO_BOLD, 62), 26)
+    return with_shadow(layer, blur=18, strength=0.7)
