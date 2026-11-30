@@ -123,8 +123,8 @@ CUTS = {
     "scenes20": dict(
         end=20.0, dissolve=12, fade_in=18, fade_out=24,
         shots=[
-            dict(POND, name="pond", at=0.0, start=4.40),
-            dict(DAIGO_FRONT, name="daigo", at=3.0, start=5.90, zoom=(1.00, 1.015), focus=(0.50, 0.30)),
+            dict(POND, name="pond", at=0.0, start=4.60),
+            dict(DAIGO_FRONT, name="daigo", at=2.5, start=5.70, zoom=(1.00, 1.015), focus=(0.50, 0.30)),
             dict(EIKAN_RAIN, name="eikan_rain", at=5.0, start=1.50, zoom=(1.00, 1.02)),
             dict(EIKAN_BRIDGE, name="eikan_bridge", at=7.0, start=2.60, zoom=(1.00, 1.02)),
             dict(RURI, name="ruri_pink", at=9.0, start=9.40),
@@ -135,8 +135,9 @@ CUTS = {
             dict(KINKAKU, name="kinkaku", at=17.0, start=0.50, zoom=(1.00, 1.025)),
         ],
         text=[
-            # each name stays up through both scenes of its temple, at least 2 s fully readable
-            ("title", None, 0.0, 2.4, 0.4, 0.3),
+            # each name comes in with its temple's first scene, stays up through the second,
+            # and is fully readable for at least 2 s (the pond is the title's; the hall is Daigo-ji's)
+            ("title", None, 0.0, 2.3, 0.4, 0.3),
             place(1, "Daigo-ji", "醍醐寺", 2.4, 5.0, 0.3, 0.3),
             place(2, "Eikando", "永観堂", 5.05, 8.95, 0.3, 0.3),
             place(3, "Rurikoin", "瑠璃光院", 9.05, 12.95, 0.3, 0.3),
