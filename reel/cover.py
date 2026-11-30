@@ -30,6 +30,6 @@ raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", "4.2", "-i", build.source(
                      capture_output=True, check=True).stdout
 img = Image.frombuffer("RGB", (W, H), raw).convert("RGBA")
 # the title sits inside the centre 4:5 crop Instagram uses on the profile grid
-img = Image.alpha_composite(img, titles.title_card(cy=1180))
+img = Image.alpha_composite(img, titles.title_card())
 img.convert("RGB").save(args.out, quality=93, subsampling=0)
 print("wrote", args.out)

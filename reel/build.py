@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Assemble the Kyoto reel (HDR).
+"""Assemble the Kyoto reel (serene cut, HDR).
 
     python3 reel/build.py --clips <dir with the original phone clips> --out <mp4>
                           [--music <wav>] [--preview] [--only NAME] [--no-text]
 
-The phone shoots 10-bit HLG HDR and the reel stays in it from decode to
-encode (HEVC Main 10, BT.2020, HLG), the same format Instagram's own editor
-exports.  Every frame goes through one pipeline: decode -> 2x pans with
-matched motion blur -> stabilise / push-in -> exposure hold -> titles ->
-encode.  The cut is locked to the score: 150 BPM, one beat = 12 frames, and
-every picture cut lands on beat 1 or 3 of a bar (every 0.8 s).
+Seven unhurried shots, each played in real time and joined by one-second
+dissolves; the picture fades up from black and back down at the end.  Nothing
+is sped up and there are no hard cuts.  The phone shoots 10-bit HLG HDR and the
+reel stays in it from decode to encode (HEVC Main 10, BT.2020, HLG), the same
+format Instagram's own editor exports.
 """
 import argparse
 import glob
@@ -25,66 +24,67 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import titles  # noqa: E402
 
 W, H, FPS = 1080, 1920, 30
-B = 12  # frames per beat
+DISSOLVE = 30          # frames; centred on each boundary below
+FADE_IN, FADE_OUT = 40, 54
 
 # --------------------------------------------------------------------- edit
-# start: seconds into the source clip.  speed 2 = every second source frame,
-# with motion blur matched to the measured camera move.
-# zoom: (from, to) push-in about `focus` (fractions of the frame).
+# `at` is where the dissolve into the shot is centred (seconds); the score
+# changes harmony at the same moments.  start: seconds into the source clip.
+# zoom: (from, to) is a drift of a few percent over the whole shot, not a move.
+# stab: smoothing (in frames) of the measured hand-held camera path.
 SHOTS = [
-    # bars 1-2  hook: four cuts, one every two beats, under the title
-    dict(name="hook_roof", clip="20261128_120249", start=1.60, frames=2 * B,
-         zoom=(1.05, 1.12), focus=(0.62, 0.22)),
-    dict(name="hook_reveal", clip="20261127_135620", start=4.30, speed=2, frames=2 * B),
-    dict(name="hook_koi", clip="20261128_094258", start=1.00, frames=2 * B,
-         zoom=(1.03, 1.09), focus=(0.50, 0.66)),
-    dict(name="hook_garden", clip="20261128_094225", start=6.00, speed=2, frames=2 * B),
-    # bars 3-4  1 Daigo-ji
-    dict(name="daigo_pan", clip="20261127_142737", start=4.40, speed=2, frames=4 * B),
-    dict(name="daigo_sun", clip="20261127_133641", start=2.40, speed=2, frames=4 * B),
-    # bars 5-6  2 Eikando
-    dict(name="eikan_moss", clip="20261128_112904", start=1.00, frames=2 * B,
-         zoom=(1.02, 1.07), focus=(0.62, 0.36)),
-    dict(name="eikan_pan", clip="20261128_114642", start=4.00, speed=2, frames=4 * B),
-    dict(name="eikan_bridge", clip="20261128_115033", start=2.40, frames=2 * B,
-         zoom=(1.02, 1.08), focus=(0.40, 0.36)),
-    # bars 7-8  3 Rurikoin: the gold window, then the pan settling on the pink one
-    dict(name="ruri_gold", clip="20261128_092625", start=0.50, frames=4 * B,
+    # pond at Daigo-ji: the camera tilts up from the reflection to the maples
+    dict(name="pond", at=0.0, clip="20261127_135620", start=3.00, stab=12),
+    # 1 Daigo-ji: slow pan across the Benten-do hall, coming to rest
+    dict(name="daigo", at=5.0, clip="20261127_133641", start=2.00, stab=12),
+    # 2 Eikando: the pond in the rain
+    dict(name="eikando", at=9.0, clip="20261128_112904", start=0.50, stab=15,
+         zoom=(1.00, 1.03), focus=(0.60, 0.36)),
+    # 3 Rurikoin: the gold window in the mirror table ...
+    dict(name="ruri_gold", at=13.0, clip="20261128_092625", start=0.00, stab=12,
          zoom=(1.10, 1.10), focus=(0.50, 0.22)),
-    dict(name="ruri_pink", clip="20261128_092625", start=8.40, speed=2, frames=4 * B,
+    # ... dissolving to the pink one as the pan settles
+    dict(name="ruri_pink", at=16.5, clip="20261128_092625", start=7.90, stab=12,
          zoom=(1.10, 1.10), focus=(0.50, 0.22)),
-    # bars 9-10  4 Tofuku-ji: focus pulls from the leaves to Tsuten-kyo on the beat
-    dict(name="tofuku", clip="20261129_115701", start=3.40, frames=4 * B,
-         stab=8, hold_exposure=1.30, hold_strength=0.6),
-    dict(name="gate", clip="20261129_114532", start=0.90, frames=4 * B,
-         zoom=(1.00, 1.06), focus=(0.50, 0.42)),
-    # bars 11-13  5 Kinkaku-ji: the arrival
-    dict(name="kinkaku", clip="20261128_153619", start=0.30, frames=12 * B,
-         zoom=(1.00, 1.10), focus=(0.52, 0.30), hold_exposure=1.0, flash=True),
+    # 4 Tofuku-ji: focus drifts from the leaves to Tsuten-kyo, then time slows
+    dict(name="tofuku", at=20.0, clip="20261129_115701", start=1.90, stab=10,
+         slow=(69, 3), hold_exposure=1.30, hold_strength=0.6),
+    # 5 Kinkaku-ji: held to the end
+    dict(name="kinkaku", at=24.5, clip="20261128_153619", start=0.00, stab=15,
+         zoom=(1.00, 1.035), focus=(0.52, 0.30), hold_exposure=1.0),
 ]
+END = 29.5  # seconds
 
 # (kind, payload, in_s, out_s, fade_in_s, fade_out_s)
 TEXT = [
-    ("title", None, 0.0, 3.15, 0.0, 0.35),
-    ("place", (1, "Daigo-ji", "醍醐寺"), 3.25, 6.38, 0.22, 0.22),
-    ("place", (2, "Eikando", "永観堂"), 6.45, 9.58, 0.22, 0.22),
-    ("place", (3, "Rurikoin", "瑠璃光院"), 9.65, 12.78, 0.22, 0.22),
-    ("place", (4, "Tofuku-ji", "東福寺"), 12.85, 15.98, 0.22, 0.22),
-    ("place", (5, "Kinkaku-ji", "金閣寺"), 16.10, 99.0, 0.30, 0.30),
+    ("title", None, 0.9, 4.7, 0.9, 0.8),
+    ("place", (1, "Daigo-ji", "醍醐寺"), 5.7, 8.6, 0.7, 0.6),
+    ("place", (2, "Eikando", "永観堂"), 9.7, 12.6, 0.7, 0.6),
+    ("place", (3, "Rurikoin", "瑠璃光院"), 13.7, 19.6, 0.7, 0.6),
+    ("place", (4, "Tofuku-ji", "東福寺"), 20.7, 24.1, 0.7, 0.6),
+    ("place", (5, "Kinkaku-ji", "金閣寺"), 25.2, 99.0, 0.8, 0.6),
 ]
 PLACES = 5
 
-VIGNETTE = 0.07     # corner darkening, in HLG signal
-SHUTTER = 1.3       # motion-blur length on 2x pans, in source-frame displacements
-TEXT_WHITE = 0.95   # HLG signal for white type: bright, just under peak
+VIGNETTE = 0.09     # corner darkening, in HLG signal
+GLOW = 0.16         # soft bloom around highlights, like a diffusion filter
+GLOW_SIGMA = 26     # pixels
+TEXT_WHITE = 0.93   # HLG signal for white type: bright, just under peak
 # soft dark band behind the type so it holds against HDR highlights: (centre y, sigma, strength)
-SCRIM = {"title": (655, 250, 0.34), "place": (1338, 160, 0.38)}
-FLASH_WHITE = 0.80  # the bloom on the Kinkaku-ji cut stops well short of peak
+SCRIM = {"title": (1190, 250, 0.30), "place": (1338, 160, 0.34)}
 
 DECODE = "zscale=min=2020_ncl:rin=limited:m=gbr:r=full,format=gbrp16le"
 ENCODE = "zscale=min=gbr:rin=full:m=2020_ncl:r=limited,format=yuv420p10le"
 TONEMAP = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
            "zscale=t=bt709:m=bt709:r=tv,format=yuv420p,eq=gamma=1.06:saturation=1.03")
+
+# frame ranges on the timeline: each shot runs half a dissolve past its boundaries
+TOTAL = int(round(END * FPS))
+for _i, _s in enumerate(SHOTS):
+    _nxt = SHOTS[_i + 1]["at"] if _i + 1 < len(SHOTS) else END
+    _s["t0"] = max(0, int(round(_s["at"] * FPS)) - DISSOLVE // 2)
+    _s["t1"] = min(TOTAL, int(round(_nxt * FPS)) + DISSOLVE // 2)
+    _s["frames"] = _s["t1"] - _s["t0"]
 
 
 # ------------------------------------------------------- HLG transfer curve
@@ -131,19 +131,21 @@ def source(clips_dir, clip):
 
 
 def read_frames(path, start, count):
-    """Yield uint16 RGB frames, still HLG-encoded BT.2020."""
+    """Return `count` uint16 RGB frames, still HLG-encoded BT.2020."""
     cmd = ["ffmpeg", "-v", "error", "-ss", f"{start:.4f}", "-i", path, "-frames:v", str(count),
            "-fps_mode", "passthrough", "-vf", DECODE, "-f", "rawvideo", "-pix_fmt", "gbrp16le", "-"]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
     size = W * H * 6
+    frames = []
     for _ in range(count):
         buf = proc.stdout.read(size)
         if len(buf) < size:
-            raise RuntimeError(f"{path}: ran out of frames")
+            raise RuntimeError(f"{path}: only {len(frames)} of {count} frames from {start}s")
         g, b, r = np.frombuffer(buf, np.uint16).reshape(3, H, W)
-        yield np.dstack((r, g, b))
+        frames.append(np.dstack((r, g, b)))
     proc.stdout.close()
     proc.wait()
+    return frames
 
 
 def phase_shift(a, b, win):
@@ -166,12 +168,21 @@ def phase_shift(a, b, win):
     return sub(c[y, :], x), sub(c[:, x], y)
 
 
+def smooth_path(cam, sigma):
+    """Gaussian-smoothed camera path that keeps a pan's speed at both ends.
+
+    The path is extended by point reflection before filtering, so a camera
+    that is still moving when the shot begins or ends is not dragged back.
+    """
+    pad = int(3 * sigma)
+    head = 2 * cam[0] - cam[pad:0:-1]
+    tail = 2 * cam[-1] - cam[-2:-pad - 2:-1]
+    ext = np.concatenate([head, cam, tail])
+    return gaussian_filter1d(ext, sigma, axis=0, mode="nearest")[pad:pad + len(cam)]
+
+
 def small_gray(frame):
     return frame[::4, ::4].astype(np.float32).mean(axis=2)
-
-
-def hanning2d(shape):
-    return np.outer(np.hanning(shape[0]), np.hanning(shape[1])).astype(np.float32)
 
 
 def affine(frame, zoom, focus, shift=(0.0, 0.0)):
@@ -182,50 +193,80 @@ def affine(frame, zoom, focus, shift=(0.0, 0.0)):
     return cv2.warpAffine(frame, m, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
 
 
+_GX, _GY = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+
+
+def slow_motion(a, b, steps):
+    """`steps - 1` in-between frames from a to b, following the optical flow.
+
+    Only used on a near-still shot (leaves stirring, clouds), where the motion
+    is a pixel or two and flow interpolation is clean.
+    """
+    ga = cv2.resize((a.mean(axis=2) / 257).astype(np.uint8), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    gb = cv2.resize((b.mean(axis=2) / 257).astype(np.uint8), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    flow = cv2.calcOpticalFlowFarneback(ga, gb, None, 0.5, 4, 31, 3, 7, 1.5, 0)
+    flow = cv2.resize(flow, (W, H), interpolation=cv2.INTER_LINEAR) * 2.0
+    out = []
+    for k in range(1, steps):
+        u = k / steps
+        # warp whichever real frame is nearer in time; blending the two would
+        # soften every in-between frame and make the sharpness pulse
+        if u <= 0.5:
+            mid = cv2.remap(a, _GX - u * flow[..., 0], _GY - u * flow[..., 1], cv2.INTER_CUBIC,
+                            borderMode=cv2.BORDER_REFLECT)
+        else:
+            mid = cv2.remap(b, _GX + (1 - u) * flow[..., 0], _GY + (1 - u) * flow[..., 1], cv2.INTER_CUBIC,
+                            borderMode=cv2.BORDER_REFLECT)
+        out.append(mid)
+    return out
+
+
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 _r = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2) / np.sqrt(2)
 VIG = ((1.0 - VIGNETTE * np.clip(_r, 0, 1) ** 2.2) / 65535.0)[..., None].astype(np.float32)
 del yy, xx, _r
 
 
+def bloom(frame):
+    """Let the highlights breathe into their surroundings; nothing gets darker."""
+    if not GLOW:
+        return frame
+    small = cv2.resize(frame, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
+    soft = cv2.resize(cv2.GaussianBlur(small, (0, 0), GLOW_SIGMA / 4), (W, H), interpolation=cv2.INTER_LINEAR)
+    np.maximum(soft, frame, out=soft)
+    return frame + GLOW * (soft - frame)
+
+
 def render_shot(shot, clips_dir):
     """Yield float frames (H, W, 3), HLG signal 0..1, for one shot."""
     n = shot["frames"]
-    speed = shot.get("speed", 1)
-    src = read_frames(source(clips_dir, shot["clip"]), shot["start"], n * speed)
-    if speed == 1:
-        frames = [next(src) for _ in range(n)]
+    path = source(clips_dir, shot["clip"])
+    if shot.get("slow"):
+        # real time up to a point, then every source frame is stretched to `factor`
+        head, factor = shot["slow"]
+        tail = -(-(n - head) // factor) + 1
+        src = read_frames(path, shot["start"], head + tail)
+        frames = src[:head]
+        for a, b in zip(src[head:], src[head + 1:]):
+            frames.append(a)
+            frames.extend(slow_motion(a, b, factor))
+        frames = frames[:n]
     else:
-        # Sped-up pans: keep every `speed`-th frame and give it the motion blur
-        # a slower shutter would have recorded.  The camera move is measured
-        # between neighbouring source frames, so the blur follows the pan and
-        # eases off as it settles (averaging frames instead leaves a ghost).
-        frames, move, win = [], [], None
-        for _ in range(n):
-            group = [next(src) for _ in range(speed)]
-            ga, gb = small_gray(group[0]), small_gray(group[1])
-            win = hanning2d(ga.shape) if win is None else win
-            move.append(phase_shift(ga, gb, win))
-            frames.append(group[0])
-        move = gaussian_filter1d(np.abs(np.array(move)) * 4, 2, axis=0, mode="nearest") * SHUTTER * speed / 2
-        for i in range(n):
-            kx, ky = int(round(move[i, 0])), int(round(move[i, 1]))
-            if kx >= 2 or ky >= 2:
-                frames[i] = cv2.blur(frames[i], (max(1, kx), max(1, ky)), borderType=cv2.BORDER_REPLICATE)
+        frames = read_frames(path, shot["start"], n)
 
     # stabilisation: follow a smoothed version of the measured camera path
     shifts = np.zeros((n, 2))
     z_stab = 1.0
     if shot.get("stab"):
         g = [small_gray(f) for f in frames]
-        win = hanning2d(g[0].shape)
+        win = np.outer(np.hanning(g[0].shape[0]), np.hanning(g[0].shape[1])).astype(np.float32)
         step = np.array([(0.0, 0.0)] + [phase_shift(g[i], g[i + 1], win) for i in range(n - 1)]) * 4
         cam = np.cumsum(step, axis=0)
-        shifts = gaussian_filter1d(cam, shot["stab"], axis=0, mode="nearest") - cam
+        shifts = smooth_path(cam, shot["stab"]) - cam
         margin = np.abs(shifts).max(axis=0)
         z_stab = max(1.0, W / (W - 2 * margin[0] - 2), H / (H - 2 * margin[1] - 2))
 
-    # exposure hold: pin the mean level to where the camera's auto-exposure settled
+    # exposure hold: ease the mean level toward where the camera's auto-exposure settled
     gains = np.ones(n)
     if shot.get("hold_exposure"):
         samples = [f[::8, ::8] for f in frames]
@@ -233,17 +274,22 @@ def render_shot(shot, clips_dir):
         target = np.median(level[-n // 4:]) * shot["hold_exposure"]
         k = shot.get("hold_strength", 1.0)  # below 1, some of the original change is kept
         goals = level + k * (target - level)
-        gains = gaussian_filter1d(np.array([solve_gain(s, g) for s, g in zip(samples, goals)]), 1.5, mode="nearest")
+        gains = gaussian_filter1d(np.array([solve_gain(s, g) for s, g in zip(samples, goals)]), 2.0, mode="nearest")
 
     z0, z1 = shot.get("zoom", (1.0, 1.0))
-    focus = (0.5, 0.5) if shot.get("stab") else shot.get("focus", (0.5, 0.5))
-    for i, f in enumerate(frames):
-        u = i / max(1, n - 1)
-        z = (z0 + (z1 - z0) * u) * z_stab
+    focus = shot.get("focus", (0.5, 0.5))
+    for i in range(n):
+        f, frames[i] = frames[i], None  # release as we go
+        z = (z0 + (z1 - z0) * i / max(1, n - 1)) * z_stab
         if abs(gains[i] - 1.0) > 0.004:
             f = gain_lut(gains[i])[f]
         f = affine(f, z, focus, tuple(shifts[i]))
-        yield f.astype(np.float32) * VIG
+        yield bloom(f.astype(np.float32) * VIG)
+
+
+def smooth(u):
+    u = min(1.0, max(0.0, u))
+    return u * u * (3 - 2 * u)
 
 
 class TextLayers:
@@ -263,8 +309,7 @@ class TextLayers:
         for arr, (y0, y1, x0, x1), scrim, t0, t1, fi, fo in self.items:
             if not (t0 <= t < t1):
                 continue
-            a = min(1.0, (t - t0) / fi if fi else 1.0, (t1 - t) / fo if fo else 1.0)
-            a = a * a * (3 - 2 * a)
+            a = smooth(min((t - t0) / fi, (t1 - t) / fo))
             frame *= 1.0 - scrim * a
             la = arr[y0:y1, x0:x1, 3:4] * a
             frame[y0:y1, x0:x1] = frame[y0:y1, x0:x1] * (1 - la) + arr[y0:y1, x0:x1, :3] * (TEXT_WHITE * la)
@@ -277,14 +322,14 @@ def encoder(out_path, music, preview):
     if music:
         cmd += ["-i", music]
     if preview:  # quick SDR proxy at half size
-        cmd += ["-vf", ENCODE + "," + "setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc,"
+        cmd += ["-vf", ENCODE + ",setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc,"
                 + TONEMAP + ",scale=540:960:flags=lanczos", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
                 "-pix_fmt", "yuv420p"]
     else:
         cmd += ["-vf", ENCODE, "-c:v", "libx265", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p10le",
                 "-tag:v", "hvc1", "-x265-params",
                 "colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc:range=limited:"
-                "repeat-headers=1:keyint=60:vbv-maxrate=16000:vbv-bufsize=32000:log-level=error",
+                "repeat-headers=1:keyint=60:vbv-maxrate=14000:vbv-bufsize=28000:log-level=error",
                 "-color_primaries", "bt2020", "-color_trc", "arib-std-b67", "-colorspace", "bt2020nc",
                 "-color_range", "tv"]
     if music:
@@ -299,30 +344,41 @@ def main():
     ap.add_argument("--music", help="soundtrack wav (omit for a silent master)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--preview", action="store_true", help="fast half-size SDR proxy")
-    ap.add_argument("--only", help="render a single shot by name")
+    ap.add_argument("--only", help="render a single shot by name (no dissolves)")
     ap.add_argument("--no-text", action="store_true")
     args = ap.parse_args()
 
-    names = [s["name"] for s in SHOTS]
-    shots = [s for s in SHOTS if not args.only or s["name"] == args.only]
     text = None if args.no_text else TextLayers()
+    shots = [s for s in SHOTS if not args.only or s["name"] == args.only]
+    first, last = (shots[0]["t0"], shots[-1]["t1"]) if args.only else (0, TOTAL)
     enc = encoder(args.out, None if args.only else args.music, args.preview)
 
-    k = sum(s["frames"] for s in SHOTS[: names.index(args.only)]) if args.only else 0
-    for shot in shots:
-        for i, frame in enumerate(render_shot(shot, args.clips)):
-            if shot.get("flash") and i < 8:  # bloom of light on the downbeat
-                wgt = 0.8 * (1 - i / 8) ** 2
-                frame = frame + (FLASH_WHITE - frame) * wgt
-            if text is not None:
-                frame = text.apply(frame, k / FPS)
-            enc.stdin.write((np.clip(frame, 0, 1) * 65535 + 0.5).astype(np.uint16).tobytes())
-            k += 1
-        print(f"  {shot['name']:13s} -> frame {k:4d}  ({k / FPS:5.2f}s)", flush=True)
+    live = []  # (shot, generator) currently on screen, oldest first
+    pending = list(shots)
+    for k in range(first, last):
+        while pending and pending[0]["t0"] <= k:
+            shot = pending.pop(0)
+            live.append((shot, render_shot(shot, args.clips)))
+            print(f"  {k / FPS:5.2f}s  {shot['name']}", flush=True)
+        frame = None
+        for shot, gen in live:
+            f = next(gen)
+            if frame is None:
+                frame = f
+            else:  # the newer shot dissolves in over the older one
+                w = smooth((k - shot["t0"] + 1) / (DISSOLVE + 1))
+                frame = frame + (f - frame) * w
+        live = [(s, g) for s, g in live if k + 1 < s["t1"]]
+        if text is not None:
+            frame = text.apply(frame, k / FPS)
+        fade = smooth((k + 1) / FADE_IN) * smooth((TOTAL - k) / FADE_OUT) if not args.only else 1.0
+        if fade < 1.0:
+            frame = frame * fade
+        enc.stdin.write((np.clip(frame, 0, 1) * 65535 + 0.5).astype(np.uint16).tobytes())
     enc.stdin.close()
     if enc.wait() != 0:
         sys.exit("encoder failed")
-    print(f"wrote {args.out}")
+    print(f"wrote {args.out}  ({(last - first) / FPS:.1f}s)")
 
 
 if __name__ == "__main__":

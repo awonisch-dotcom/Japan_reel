@@ -1,49 +1,51 @@
 # Autumn in Kyoto — reel
 
-A 21-second vertical reel (1080×1920, 30 fps, HDR) cut from phone footage of
+A 30-second vertical reel (1080×1920, 30 fps, HDR) cut from phone footage of
 Kyoto's autumn colours, with an original soundtrack. This repository holds the
 edit as code: the score, the shot list and the scripts that render both. The
 footage and the rendered video are not stored here.
 
 ## The cut
 
-Five temples, numbered, with a four-shot hook in front. The edit is locked to
-the music: 150 BPM, one beat = 12 frames, and every picture cut lands on beat 1
-or 3 of a bar (every 0.8 s), where the taiko plays.
+Serene rather than fast: seven unhurried shots, each played in real time and
+joined by one-second dissolves. The picture fades up from black and back down
+at the end. Nothing is sped up and there are no hard cuts.
 
 | Time | Picture | Music |
 |---|---|---|
-| 0:00 | Hook under the title: maples over a temple roof, tilt up from a pond, koi, moss garden | Koto call with the full groove from the first frame |
-| 0:03 | 1 / 5 Daigo-ji — pan to the Benten-dō hall, then the hall in sunlight | Theme |
-| 0:06 | 2 / 5 Eikando — pond in the rain, pan through the maples, the bridge | |
-| 0:10 | 3 / 5 Rurikoin — the gold window in the mirror table, then the pink one | Theme again, higher; shakuhachi joins |
-| 0:13 | 4 / 5 Tofuku-ji — focus pulls from the leaves to Tsūten-kyō on the beat, then a gate | Rising run, taiko roll |
-| 0:16 | 5 / 5 Kinkaku-ji — slow push-in, arriving on a bloom of light | Arrival and resolution |
-
-It ends on the Golden Pavilion with no fade, so the reel loops cleanly.
+| 0:00 | A pond at Daigo-ji: the camera tilts up from the reflection to the maples — title | A distant bell; the koto rises with the camera |
+| 0:05 | 1 / 5 Daigo-ji — slow pan across the Benten-dō hall, coming to rest | The theme, plainly |
+| 0:09 | 2 / 5 Eikando — the pond in the rain | Shakuhachi |
+| 0:13 | 3 / 5 Rurikoin — the gold window in the mirror table, dissolving to the pink one | Koto climbs and comes back down |
+| 0:20 | 4 / 5 Tofuku-ji — focus drifts from the leaves to Tsūten-kyō, then time slows | A held breath, then three steps up |
+| 0:24 | 5 / 5 Kinkaku-ji — held to the end, fade to black | Home; the bell again |
 
 Craft notes:
 
 - The phone records 10-bit HLG HDR and the reel stays in it end to end (HEVC
   Main 10, BT.2020, HLG), the format Instagram's own editor exports. A
   standard-range copy is tone-mapped from the finished HDR master.
-- Pans run at 2×. The camera move is measured frame by frame and each kept
-  frame gets motion blur of matching length and direction, so the faster pans
-  read as smooth rather than stuttering or ghosting.
-- Locked-off shots get a slow push-in. Shots where the camera's auto-exposure
-  was still settling are levelled frame by frame, in linear light.
-- Type is centred, sits on a soft dark band so it holds against HDR
-  highlights, and stays inside the Reels safe area.
+- Hand-held pans and tilts are stabilised by following a smoothed version of
+  the measured camera path, which takes out the shake and softens the starts
+  and stops without changing where the camera goes.
+- The two still shots drift in by about three percent over five seconds. That
+  is the only zoom in the piece.
+- After the focus lands at Tōfuku-ji the shot runs at one-third speed, with
+  the in-between frames built from optical flow.
+- A light bloom lets the highlights breathe, like a diffusion filter.
+- Type is centred, fades slowly, sits on a soft dark band so it holds against
+  HDR highlights, and stays inside the Reels safe area.
 
-An earlier 43-second cut, paced one shot per 2.4 s and ending on Mt. Fuji, is
-in the history of this branch.
+Two earlier cuts are in the history of this branch: a 43-second version ending
+on Mt. Fuji, and a 21-second version with a cut every 0.8 s.
 
 ## The music — "Momiji" (紅葉)
 
-An original piece written for this cut in `music/compose.py`: F major / D minor
-around the Japanese "royal road" progression (IV–V–iii–vi), melody on koto,
-with shakuhachi, harp, strings, piano and taiko. The script writes a MIDI file;
-`music/render.sh` renders it with FluidSynth and masters it to −14 LUFS.
+An original piece written for this cut in `music/compose.py`: F major at
+60 BPM, no percussion — soft piano figures, a warm pad, and koto and shakuhachi
+trading unhurried phrases. The harmony changes where the picture dissolves.
+The script writes a MIDI file; `music/render.sh` renders it with FluidSynth in
+a large hall and brings it to −16 LUFS.
 
 Because it is original, the track is free of any third-party music rights. To
 use a song from Instagram's library instead, upload the silent master and add
@@ -64,7 +66,7 @@ python3 reel/cover.py --clips <original clips> --out output/cover.jpg
 
 `build.py --preview` renders a half-size standard-range proxy; `--only <shot>`
 renders one shot; omitting `--music` writes a silent master. The shot list,
-speeds, push-ins and title timings are the tables at the top of `reel/build.py`.
+dissolve points and title timings are the tables at the top of `reel/build.py`.
 
 ## Credits
 
