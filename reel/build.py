@@ -14,6 +14,7 @@ Cuts (see CUTS below):
   serene30   one scene per temple, 29.5 s
   serene20   the same shape in 20 s
   scenes30   up to two scenes per temple, 30 s
+  scenes20   the same nine scenes in 20 s
 """
 import argparse
 import glob
@@ -105,8 +106,8 @@ CUTS = {
             dict(EIKAN_BRIDGE, name="eikan_bridge", at=9.5, start=2.00, zoom=(1.00, 1.025)),
             dict(RURI, name="ruri_pink", at=12.5, start=8.00),
             dict(RURI_KOI, name="ruri_koi", at=16.0, start=0.60, zoom=(1.00, 1.03)),
-            dict(TOFUKU, name="tofuku", at=19.0, start=2.60, slow=(54, 3)),
-            dict(TOFUKU_GATE, name="gate", at=22.5, start=0.90, zoom=(1.00, 1.03)),
+            dict(TOFUKU_GATE, name="gate", at=19.0, start=0.90, zoom=(1.00, 1.03)),
+            dict(TOFUKU, name="tofuku", at=22.0, start=2.60, slow=(54, 3)),
             dict(KINKAKU, name="kinkaku", at=25.5, start=0.20, zoom=(1.00, 1.035)),
         ],
         text=[
@@ -114,8 +115,31 @@ CUTS = {
             place(1, "Daigo-ji", "醍醐寺", 3.9, 6.3),
             place(2, "Eikando", "永観堂", 6.9, 9.3),
             place(3, "Rurikoin", "瑠璃光院", 12.9, 15.8),
-            place(4, "Tofuku-ji", "東福寺", 19.4, 22.3),
+            place(4, "Tofuku-ji", "東福寺", 19.4, 21.8),
             place(5, "Kinkaku-ji", "金閣寺", 25.9, 99.0, 0.7),
+        ],
+    ),
+    # the same nine scenes in 20 seconds: about 2 s each, with shorter dissolves
+    "scenes20": dict(
+        end=20.0, dissolve=18, fade_in=24, fade_out=42,
+        shots=[
+            dict(POND, name="pond", at=0.0, start=4.40),
+            dict(DAIGO_FRONT, name="daigo", at=3.0, start=5.90, zoom=(1.00, 1.015), focus=(0.50, 0.30)),
+            dict(EIKAN_RAIN, name="eikan_rain", at=5.0, start=1.50, zoom=(1.00, 1.02)),
+            dict(EIKAN_BRIDGE, name="eikan_bridge", at=7.0, start=2.60, zoom=(1.00, 1.02)),
+            dict(RURI, name="ruri_pink", at=9.0, start=9.40),
+            dict(RURI_KOI, name="ruri_koi", at=11.0, start=1.00, zoom=(1.00, 1.02)),
+            dict(TOFUKU_GATE, name="gate", at=13.0, start=1.20, zoom=(1.00, 1.02)),
+            dict(TOFUKU, name="tofuku", at=15.0, start=3.30, slow=(36, 3)),
+            dict(KINKAKU, name="kinkaku", at=17.0, start=0.50, zoom=(1.00, 1.025)),
+        ],
+        text=[
+            ("title", None, 0.5, 2.5, 0.6, 0.5),
+            place(1, "Daigo-ji", "醍醐寺", 2.8, 4.8, 0.5, 0.45),
+            place(2, "Eikando", "永観堂", 5.3, 7.4, 0.5, 0.45),
+            place(3, "Rurikoin", "瑠璃光院", 9.3, 11.3, 0.5, 0.45),
+            place(4, "Tofuku-ji", "東福寺", 13.3, 15.4, 0.5, 0.45),
+            place(5, "Kinkaku-ji", "金閣寺", 17.4, 99.0, 0.6),
         ],
     ),
 }
