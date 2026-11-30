@@ -112,9 +112,10 @@ def title_card(cy=760, top_line=True):
     white = (255, 255, 255, 255)
     if top_line:
         draw_centred(layer, cx, cy - 196, "JAPAN · AUTUMN 2026", font(LATIN_BOLD, 46), 14, white)
-    draw_centred(layer, cx, cy - 142, "KYOTO", font(LATIN, 220), 30, white)
+    # sized so the wordmark stays left of x=950 even at the end of its drift
+    draw_centred(layer, cx, cy - 132, "KYOTO", font(LATIN, 204), 26, white)
     # kanji flanked by hairlines, the same gap on both sides
-    ky = cy + 122
+    ky = cy + 118
     x0, _, x1, _ = draw_centred(layer, cx, ky, "京都", font(MINCHO, 76), 44, white)
     for x_in, sign in ((x0, -1), (x1, 1)):
         xa = x_in + sign * 46

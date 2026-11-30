@@ -16,7 +16,7 @@ fluidsynth -ni -q -r 48000 -g 0.7 -O float \
 python3 "$here/master.py" "$out/raw.wav" "$out/ride.wav"
 eq="equalizer=f=220:t=q:w=1.0:g=-1.5,equalizer=f=3200:t=q:w=0.9:g=1.5,highshelf=f=9000:g=2,\
 acompressor=threshold=-18dB:ratio=1.6:attack=30:release=250:makeup=1"
-lim="alimiter=limit=0.794:attack=5:release=60:level=false:latency=true"
+lim="alimiter=limit=0.708:attack=5:release=60:level=false:latency=true"
 gain=0
 for pass in 1 2 3; do   # the limiter costs a little loudness; converge on the target
   i=$(ffmpeg -hide_banner -nostats -i "$out/ride.wav" -af "$eq,volume=${gain}dB,$lim,ebur128=framelog=quiet" \

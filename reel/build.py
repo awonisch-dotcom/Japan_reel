@@ -61,13 +61,13 @@ SHOTS = [
          zoom=(1.04, 1.11), focus=(0.62, 0.22)),
     # bars 12-13  climax: Kinkaku-ji
     dict(name="kinkaku", clip="20261128_153619", start=0.30, speed=1, frames=2 * BAR,
-         zoom=(1.00, 1.10), focus=(0.52, 0.30), hold_exposure=1.03, flash=True),
+         zoom=(1.00, 1.10), focus=(0.52, 0.30), hold_exposure=1.02, flash=True),
     # bars 14-15  Tōfuku-ji: maple leaves close up, the focus landing on Tsūten-kyō
     # (half speed), then the gate of Myōan-ji
     dict(name="tofuku_leaf", clip="20261129_115701", start=0.40, speed=1, frames=BAR // 2,
          stab=10, zoom=(1.10, 1.02)),
     dict(name="tofuku", clip="20261129_115701", start=4.10, speed=0.5, frames=BAR,
-         stab=14, hold_exposure=1.45, zoom=(1.00, 1.04)),
+         stab=14, hold_exposure=1.29, zoom=(1.00, 1.04)),
     dict(name="gate", clip="20261129_114532", start=0.90, speed=1, frames=BAR // 2,
          zoom=(1.00, 1.04), focus=(0.50, 0.42)),
     # bars 16-18  Mt. Fuji from the Shinkansen home
@@ -76,7 +76,7 @@ SHOTS = [
 
 # (kind, payload, in_s, out_s, fade_in_s, fade_out_s)
 TEXT = [
-    ("title", None, 0.00, 3.05, 0.45, 0.55),
+    ("title", None, 0.00, 2.60, 0.45, 0.55),
     ("label", ("醍醐寺", "Daigo-ji", 1040), 3.35, 9.45, 0.35, 0.35),
     ("label", ("瑠璃光院", "Rurikō-in", 560), 9.85, 14.25, 0.35, 0.35),
     ("label", ("永観堂", "Eikan-dō", 600), 19.45, 23.85, 0.35, 0.35),
@@ -194,6 +194,15 @@ def grade(frame, gain=1.0, sat=1.0, hue_fix=None, gamma=1.0):
     return x
 
 
+def gamma_for_mean(x, target):
+    """Exponent g for which x ** g (x in 0..1) has the mean `target`."""
+    lo, hi = 0.2, 5.0
+    for _ in range(24):
+        g = (lo * hi) ** 0.5
+        lo, hi = (g, hi) if (x ** g).mean() > target else (lo, g)
+    return (lo * hi) ** 0.5
+
+
 def render_shot(shot, clips_dir, extra=0):
     """Yield graded float frames (H, W, 3) in 0..1 for one shot.
 
@@ -270,11 +279,13 @@ def render_shot(shot, clips_dir, extra=0):
         focus = (0.5, 0.5)
 
     # exposure hold: pin the mean level to where the camera's auto-exposure settled
+    # (hold_exposure = that level times a trim), solving per frame for the power
+    # curve that lands exactly on it
     gammas = np.ones(n)
     if shot.get("hold_exposure"):
-        luma = np.array([f[::8, ::8].mean() for f in frames]) / 255.0
-        target = np.median(luma[-n // 4:]) * shot["hold_exposure"]
-        gammas = gaussian_filter1d(np.log(target) / np.log(luma), 1.5, mode="nearest")
+        small = [1.0 - (1.0 - f[::8, ::8].astype(np.float32) / 255.0) ** shot.get("gain", 1.0) for f in frames]
+        target = np.median([x.mean() for x in small[-n // 4:]]) * shot["hold_exposure"]
+        gammas = gaussian_filter1d([gamma_for_mean(x, target) for x in small], 1.5, mode="nearest")
 
     for i, f in enumerate(frames):
         u = i / max(1, nominal - 1)
@@ -372,7 +383,8 @@ def encoder(out_path, music, preview):
 def cache_path(shot, extra, clips_dir, cache_dir):
     clip = os.path.join(clips_dir, shot["clip"] + ".mp4")
     st = os.stat(clip)
-    code = "".join(inspect.getsource(f) for f in (read_frames, phase_shift, small_gray, affine, pink_to_red, grade, render_shot))
+    code = "".join(inspect.getsource(f) for f in (read_frames, phase_shift, small_gray, affine, pink_to_red, grade, gamma_for_mean,
+                                                  render_shot))
     key = json.dumps([shot, extra, GAMMA_LIFT, SATURATION, VIGNETTE, SHUTTER, st.st_size, int(st.st_mtime), code],
                      sort_keys=True, ensure_ascii=False)
     return os.path.join(cache_dir, f"{shot['name']}-{hashlib.sha1(key.encode()).hexdigest()[:12]}.rgb")

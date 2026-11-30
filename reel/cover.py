@@ -22,7 +22,7 @@ args = ap.parse_args()
 src = next(build.read_frames(os.path.join(args.clips, "20261128_153619.mp4"), 4.2, 1))
 frame = build.grade(build.affine(src, 1.06, (0.52, 0.30)), gain=1.04)
 img = Image.fromarray((np.clip(frame, 0, 1) * 255 + 0.5).astype(np.uint8)).convert("RGBA")
-# title sits on the open water below the reflection, inside the centre 4:5 crop of the profile grid
-img = Image.alpha_composite(img, titles.title_card(cy=1280, top_line=False))
+# title sits on the open water below the reflection, inside the centre 1:1, 4:5 and 3:4 crops
+img = Image.alpha_composite(img, titles.title_card(cy=1265, top_line=False))
 img.convert("RGB").save(args.out, quality=93, subsampling=0)
 print("wrote", args.out)
