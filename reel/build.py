@@ -47,6 +47,7 @@ DAIGO_SUN = dict(clip="20261127_133641", stab=12)      # pan across the Benten-d
 DAIGO_FRONT = dict(clip="20261127_142737", stab=12)    # pan settling on the hall and its reflection
 EIKAN_RAIN = dict(clip="20261128_112904", stab=15, focus=(0.60, 0.36))
 EIKAN_BRIDGE = dict(clip="20261128_115033", stab=12, focus=(0.45, 0.36))
+EIKAN_ROOF = dict(clip="20261128_120249", stab=12, focus=(0.62, 0.22))  # a red maple before the temple roof
 RURI = dict(clip="20261128_092625", stab=12, zoom=(1.10, 1.10), focus=(0.50, 0.22))  # the mirror table
 RURI_KOI = dict(clip="20261128_094258", stab=15, focus=(0.50, 0.66))
 TOFUKU = dict(clip="20261129_115701", stab=10, hold_exposure=1.30, hold_strength=0.6)  # focus pull to Tsuten-kyo
@@ -149,29 +150,32 @@ CUTS = {
             place(5, "Kinkaku-ji", "金閣寺", 17.05, 99.0, 0.3),
         ],
     ),
-    # 16 seconds, seven scenes, made to loop: it opens at full brightness with the title up and
-    # holds Kinkaku-ji to the last frame.  Rurikoin has the gold window and the koi pond;
-    # Tofuku-ji is the wide view alone.  `sat` trims each clip's colour so the reds and greens
-    # sit at the same strength from shot to shot (the pond and Tofuku-ji run hottest), and
-    # `red_hue` turns those two clips' maples a few degrees to match the others.
+    # 16 seconds, eight scenes of two seconds, made to loop: it opens at full brightness with the
+    # title up and holds Kinkaku-ji to the last frame.  The title stays until the Daigo-ji name
+    # replaces it.  Eikando has the pond and the maple before the roof, Rurikoin the gold window
+    # and the koi pond, Tofuku-ji the wide view.  `sat` trims each clip's colour so the reds and
+    # greens sit at the same strength from shot to shot, `red_hue` turns a clip's maples a few
+    # degrees to match the others, and `exposure` lifts the one clip that was shot darker.
     "scenes16": dict(
         end=16.0, dissolve=12, fade_in=0, fade_out=0,
         shots=[
             dict(POND, name="pond", at=0.0, start=4.90, sat=0.80, red_hue=3.0),
-            dict(DAIGO_FRONT, name="daigo", at=2.0, start=5.70, zoom=(1.00, 1.015), focus=(0.50, 0.30), sat=0.95),
-            dict(EIKAN_RAIN, name="eikan_rain", at=4.5, start=1.20, zoom=(1.00, 1.02), sat=0.95),
-            dict(RURI, name="ruri_gold", at=7.0, start=0.10, sat=0.90),
-            dict(RURI_KOI, name="ruri_koi", at=9.0, start=1.00, zoom=(1.00, 1.02), sat=0.92),
-            dict(TOFUKU, name="tofuku", at=11.0, start=4.30, slow=(0, 3), sat=0.82, red_hue=2.5),
-            dict(KINKAKU, name="kinkaku", at=13.5, start=0.50, zoom=(1.00, 1.025), sat=0.95),
+            dict(DAIGO_FRONT, name="daigo", at=2.0, start=6.20, zoom=(1.00, 1.015), focus=(0.50, 0.30), sat=0.95),
+            dict(EIKAN_RAIN, name="eikan_rain", at=4.0, start=1.20, zoom=(1.00, 1.02), sat=0.95),
+            dict(EIKAN_ROOF, name="eikan_roof", at=6.0, start=1.00, zoom=(1.00, 1.02), sat=0.80, red_hue=1.0,
+                 exposure=1.2),
+            dict(RURI, name="ruri_gold", at=8.0, start=0.10, sat=0.90),
+            dict(RURI_KOI, name="ruri_koi", at=10.0, start=1.00, zoom=(1.00, 1.02), sat=0.92),
+            dict(TOFUKU, name="tofuku", at=12.0, start=4.30, slow=(0, 3), sat=0.82, red_hue=2.5),
+            dict(KINKAKU, name="kinkaku", at=14.0, start=1.00, zoom=(1.00, 1.02), sat=0.95),
         ],
         text=[
-            ("title", None, -0.5, 1.85, 0.4, 0.3),  # already up on the first frame
-            place(1, "Daigo-ji", "醍醐寺", 1.9, 4.45, 0.25, 0.25),
-            place(2, "Eikando", "永観堂", 4.45, 6.95, 0.25, 0.25),
-            place(3, "Rurikoin", "瑠璃光院", 6.95, 10.95, 0.25, 0.25),
-            place(4, "Tofuku-ji", "東福寺", 10.95, 13.45, 0.25, 0.25),
-            place(5, "Kinkaku-ji", "金閣寺", 13.45, 99.0, 0.25),
+            ("title", None, -0.5, 2.0, 0.4, 0.25),  # up on the first frame, until the first name comes
+            place(1, "Daigo-ji", "醍醐寺", 2.0, 4.0, 0.18, 0.18),
+            place(2, "Eikando", "永観堂", 4.0, 8.0, 0.18, 0.18),
+            place(3, "Rurikoin", "瑠璃光院", 8.0, 12.0, 0.18, 0.18),
+            place(4, "Tofuku-ji", "東福寺", 12.0, 14.0, 0.18, 0.18),
+            place(5, "Kinkaku-ji", "金閣寺", 14.0, 99.0, 0.18),
         ],
     ),
 }
@@ -181,8 +185,8 @@ GLOW_SIGMA = 26     # pixels
 TEXT_WHITE = 0.75      # HLG signal for white type: HDR reference white (BT.2408), about 203 nits
 SDR_TEXT_WHITE = 0.92  # in the tone-mapped standard-range copy, where 0.75 would come out grey
 # soft dark band behind the type so it holds against bright scenery: (centre y, sigma, strength)
-SCRIM = {"title": (1190, 250, 0.26), "place": (1330, 175, 0.44)}
-SCRIM_WIDTH = 430      # the gradient is strongest behind the caption and eases to 55 % at the frame edges
+SCRIM = {"title": (1185, 220, 0.26), "place": (1316, 145, 0.42)}
+SCRIM_WIDTH = 380      # the gradient is strongest behind the caption and eases to 55 % at the frame edges
 SCRIM_LEAD = 0.2       # the band leads and trails the type by this much, so changeovers cross-fade
 
 DECODE = "zscale=min=2020_ncl:rin=limited:m=gbr:r=full,format=gbrp16le"
@@ -512,14 +516,15 @@ def render_shot(shot, clips_dir):
         z_stab = max(1.0, W / (W - 2 * margin[0] - 2), H / (H - 2 * margin[1] - 2))
 
     # exposure hold: ease the mean level toward where the camera's auto-exposure settled
-    gains = np.ones(n)
+    gains = np.full(n, float(shot.get("exposure", 1.0)))  # a fixed trim, in linear light
     if shot.get("hold_exposure"):
         samples = [f[::8, ::8] for f in frames]
         level = np.array([s.mean() / 65535.0 for s in samples])
         target = np.median(level[-n // 4:]) * shot["hold_exposure"]
         k = shot.get("hold_strength", 1.0)  # below 1, some of the original change is kept
         goals = level + k * (target - level)
-        gains = gaussian_filter1d(np.array([solve_gain(s, g) for s, g in zip(samples, goals)]), 2.0, mode="nearest")
+        gains = gains * gaussian_filter1d(np.array([solve_gain(s, g) for s, g in zip(samples, goals)]), 2.0,
+                                          mode="nearest")
 
     z0, z1 = shot.get("zoom", (1.0, 1.0))
     focus = shot.get("focus", (0.5, 0.5))

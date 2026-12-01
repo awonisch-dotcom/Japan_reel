@@ -18,7 +18,7 @@ same order in every cut; five cuts are defined in `reel/build.py`:
 | `serene20` | 20 s | The same shape, six shots of 3–4 s |
 | `scenes30` | 30 s | Up to two scenes per temple, nine shots of about 3 s |
 | `scenes20` | 20 s | The same nine scenes at 2 s each, with 0.4 s dissolves |
-| `scenes16` | 16 s | Seven scenes, made to loop: the gold window and the koi pond at Rurikoin, the wide view alone at Tofuku-ji |
+| `scenes16` | 16 s | Eight scenes of 2 s, made to loop: two each for Eikando (pond, maple before the roof) and Rurikoin (gold window, koi pond), the wide view alone at Tofuku-ji |
 
 `serene30`, shot by shot:
 
@@ -62,7 +62,9 @@ Each cut can be rendered in two looks (`--look`):
 
 `scenes16` is built for the loop: it opens at full brightness with the title
 already up and the first note on the first frame, and it holds Kinkaku-ji,
-bright, to the last frame. There is no fade at either end.
+bright, to the last frame. There is no fade at either end. The title stays
+until the Daigo-ji name replaces it, and the captions are sized like ones made
+in the Instagram editor (the temple name is about half the frame wide).
 
 Craft notes:
 
