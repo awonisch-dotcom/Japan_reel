@@ -31,7 +31,7 @@ MINCHO = "ShipporiMincho-500.ttf"
 MINCHO_BOLD = "ShipporiMincho-600.ttf"
 
 # Cormorant's default figures are old-style (x-height); next to capitals the
-# numbers must be set in lining figures.
+# numbers must be set in lining figures, which needs Pillow built with libraqm.
 FEATURES = ["lnum"] if features.check("raqm") else None
 
 
@@ -135,7 +135,7 @@ def counter_label(number, total, kanji, latin, cy=LABEL_CY):
     # the gap leaves room for the macron of RURIKŌ-IN under the figures
     _, below = put_line(layer, below + 32, latin.upper(), font(LATIN_BOLD, 90), 11, hyphen_rise=8)
     put_line(layer, below + 24, kanji, font(MINCHO_BOLD, 54), 20, sample="寺")
-    return with_shadow(layer, blur=18, strength=0.75, spread=7)
+    return with_shadow(layer, blur=18, strength=0.88, spread=7)
 
 
 def end_card(cy=END_CY):

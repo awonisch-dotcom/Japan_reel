@@ -5,16 +5,16 @@ Writes a General-MIDI file that is rendered with FluidSynth + FluidR3_GM.
 100 BPM, 3/4, F major / D minor, 21 bars = 37.8 s.  One beat = 0.6 s = 18
 video frames at 30 fps, one bar = 1.8 s = 54 frames.  The picture is nine slow
 shots joined by 0.6 s cross-dissolves centred on bar lines, so every change of
-harmony falls in the middle of a dissolve.
+picture falls on a change of harmony.
 
 There is no percussion and the melody has nothing faster than an eighth note:
 the piece moves by harmony, register and one swell of the sustained instruments.
 
   bars   section   harmony         picture                  who plays
   1-2    question  Dm | Csus       title                    koto almost alone over a soft pad
-  3-10   A         Bb C Am Dm7     Daigo-ji, Ruriko-in      + harp, strings, piano, bass; the
-                   (2 bars each)   (table, koi), Eikan-do   shakuhachi answers in bars 9-10
-  11-12  still     Bb              maple over the roof      koto, harp and pad only
+  3-10   A         Bb C Am Dm7     Daigo-ji, Eikan-do       + harp, strings, piano, bass; the
+                   (2 bars each)   (pond, roof), Ruriko-in  shakuhachi answers in bars 9-10
+  11-12  still     Bb              the koi pond             koto, harp and pad only
   13-14  open      C               Tofuku-ji                strings return, the tune reaches higher
   15-16  climb     Csus | C        the gate                 swell: strings, pad, shakuhachi
   17-18  arrival   F               Kinkaku-ji               the fullest bars, strings sing the tune
@@ -268,7 +268,7 @@ for (bar, beat, p, dur, vel), nxt in zip(MEL, MEL[1:] + [None]):
     if nxt and abs(n(nxt[2]) - n(p)) == 1:  # a semitone step would smear
         ring = -0.03
     note(KOTO, p, bar, beat, let_ring(p, bar, beat, dur + ring), vel, human=0)
-# an octave below for warmth in the arrival and under the last melody note
+# an octave below for warmth in the arrival and under the resolving F5 of bar 20
 for bar, beat, p, dur, vel in MEL:
     if bar in (17, 18, 20):
         note(KOTO, n(p) - 12, bar, beat, dur + 0.4, vel - 28, human=0)

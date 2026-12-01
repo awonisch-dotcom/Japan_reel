@@ -8,17 +8,18 @@ and the rendered video are not stored here.
 ## The cut
 
 Nine slow shots joined by soft cross-dissolves, counted through as five
-temples. The edit follows the music: 3/4 at 100 BPM, one bar = 1.8 s = 54
+temples (in the order of the owner's own first version, with Kinkaku-ji
+last). The edit follows the music: 3/4 at 100 BPM, one bar = 1.8 s = 54
 frames, and every dissolve is centred on a bar line.
 
 | Bars | Time | Picture | Music |
 |---|---|---|---|
 | 1–2 | 0:00 | The pond below the waterfall at Daigo-ji; the camera rises toward the maples and slows to rest — title | Koto alone, a question left hanging |
 | 3–4 | 0:04 | **1/5 Daigo-ji** — the Benten-dō mirrored in its pond | The theme begins: koto over harp and strings |
-| 5–6 | 0:07 | **2/5 Rurikō-in** — the view settles on the golden maple above the mirror table | |
-| 7–8 | 0:11 | The koi pond in the moss garden | |
-| 9–10 | 0:14 | **3/5 Eikan-dō** — the pond and its stone bridge | The shakuhachi answers |
-| 11–12 | 0:18 | Maples over the hall roof | The quietest phrase |
+| 5–6 | 0:07 | **2/5 Eikan-dō** — the pond and its stone bridge | |
+| 7–8 | 0:11 | Maples over the hall roof | |
+| 9–10 | 0:14 | **3/5 Rurikō-in** — the view settles on the golden maple above the mirror table | The shakuhachi answers |
+| 11–12 | 0:18 | The koi pond in the moss garden | The quietest phrase |
 | 13–14 | 0:22 | **4/5 Tōfuku-ji** — Tsūten-kyō above a sea of maples | |
 | 15–16 | 0:25 | The gate of Myōan-ji | A slow swell |
 | 17–21 | 0:29 | **5/5 Kinkaku-ji**, held to the end: its title, the pavilion on its own, the thank-you card, fade out | Arrival; the koto answers the opening question |
@@ -31,11 +32,11 @@ Craft notes:
   move is measured frame by frame, neighbouring frames are lined up on a
   smoothed camera path and blended, so a pan becomes a slow glide without the
   stutter of repeated frames. The fastest move in the cut crosses less than a
-  tenth of the frame per second, and every move slows to rest.
+  tenth of the frame per second, and every move slows before its dissolve.
 - The Rurikō-in pan starts on the maple and gathers speed, so it runs
   backwards: it arrives and settles there instead. Nothing in that picture
   gives the direction of time away.
-- Still shots get a push-in of about 1 % per second, no more.
+- Still shots get a push-in of about 1 % per second.
 - The Tōfuku-ji clip holds the bridge in focus for only a second, so it runs
   at a third of the speed on a steadied camera path. Shots where the camera's
   auto-exposure was still settling are levelled frame by frame with a power
@@ -66,7 +67,8 @@ track will sit well.
 ## Rebuilding
 
 Requirements: `ffmpeg` (with zscale and libx264), `fluidsynth` with the
-FluidR3_GM soundfont, Python 3 with `numpy`, `scipy`, `pillow` and `mido`.
+FluidR3_GM soundfont, Python 3 with `numpy`, `scipy`, `mido` and `pillow`
+(built with libraqm, which the lining figures of the counter need).
 
 ```sh
 reel/fetch_fonts.sh                               # title fonts -> reel/fonts

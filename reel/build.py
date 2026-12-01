@@ -43,9 +43,11 @@ MIX = 18   # frames of cross-dissolve between shots, centred on the bar line
 #        1 % per second.
 # label: (number, kanji, name) for the "n / 5" title of a temple's first shot;
 #        label_y moves it off the usual height where the picture needs that.
+# The temples are counted in the order of the owner's own first version of the
+# reel, not in the order of the visit; Kinkaku-ji, the strongest picture, is last.
 SHOTS = [
     # the pond below the waterfall at Daigo-ji: the camera rises toward the maples
-    # and slows to rest under the main title
+    # and slows under the main title
     # (the pink maples are pulled to red without the usual saturation boost, which
     # would turn them into a flat scarlet)
     dict(name="pond", clip="20261127_135620", bars=2, start=7.10, speed=0.66, sat=0.82,
@@ -53,19 +55,19 @@ SHOTS = [
     # 1/5  Daigo-ji: the Benten-dō mirrored in its pond
     dict(name="benten", clip="20261127_142737", bars=2, start=6.80, speed=0.6,
          zoom=(1.00, 1.03), focus=(0.50, 0.30), label=(1, "醍醐寺", "Daigo-ji")),
-    # 2/5  Rurikō-in: the golden maple on the mirror table, then the koi pond.
+    # 2/5  Eikan-dō: the pond with its stone bridge, then maples over the hall roof
+    dict(name="eikan_pond", clip="20261128_112904", bars=2, start=0.50, speed=1,
+         zoom=(1.00, 1.035), focus=(0.62, 0.36), label=(2, "永観堂", "Eikan-dō")),
+    dict(name="eikan_roof", clip="20261128_120249", bars=2, start=0.40, speed=0.8, gain=1.15,
+         zoom=(1.00, 1.035), focus=(0.62, 0.22)),
+    # 3/5  Rurikō-in: the golden maple on the mirror table, then the koi pond.
     # The pan in the clip starts on the maple and gathers speed; played backwards it
     # arrives and settles there.  (Enlarged a little toward the top left: something
     # white pokes into the lower right corner of the clip.)
     dict(name="ruri", clip="20261128_092625", bars=2, start=0.20, speed=0.33, reverse=True, sat=0.90, hue_fix=dict(),
-         zoom=(1.06, 1.06), focus=(0.25, 0.22), label=(2, "瑠璃光院", "Rurikō-in")),
+         zoom=(1.06, 1.06), focus=(0.25, 0.22), label=(3, "瑠璃光院", "Rurikō-in")),
     dict(name="koi", clip="20261128_094258", bars=2, start=0.60, speed=1,
          zoom=(1.00, 1.035), focus=(0.50, 0.66), hue_fix=dict()),
-    # 3/5  Eikan-dō: the pond with its stone bridge, then maples over the hall roof
-    dict(name="eikan_pond", clip="20261128_112904", bars=2, start=0.50, speed=1,
-         zoom=(1.00, 1.035), focus=(0.62, 0.36), label=(3, "永観堂", "Eikan-dō")),
-    dict(name="eikan_roof", clip="20261128_120249", bars=2, start=0.40, speed=0.8, gain=1.15,
-         zoom=(1.00, 1.035), focus=(0.62, 0.22)),
     # 4/5  Tōfuku-ji: the focus settles on Tsūten-kyō (the clip holds it for one
     # second, so it runs at a third of the speed), then the gate of Myōan-ji
     dict(name="tofuku", clip="20261129_115701", bars=2, start=4.10, speed=0.3, stab=5,
