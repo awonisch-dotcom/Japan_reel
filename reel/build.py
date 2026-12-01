@@ -199,6 +199,7 @@ CUTS = {
     # later.  Second scenes come in on a soft cut one beat after the chord has moved.
     "song16": dict(
         end=16.0, dissolve=15, fade_in=0, fade_out=0,
+        band_gap=0.3,  # the dark band behind the type leaves with a name that fades out early
         shots=[
             dict(POND, name="pond", at=0.0, start=5.74, sat=0.80, red_hue=3.0),
             dict(DAIGO_FRONT, name="daigo", at=beat(0), start=5.10, zoom=(1.00, 1.015), focus=(0.50, 0.30),
@@ -214,9 +215,11 @@ CUTS = {
         text=[
             ("title", None, -0.5, beat(2) + 0.06, 0.4, 0.22),
             place(1, "Daigo-ji", "醍醐寺", beat(2) - 0.02, beat(6), 0.18, 0.18),
-            # at Eikando and Rurikoin the name goes as the second scene comes in, which plays clean
-            place(2, "Eikando", "永観堂", beat(6), beat(9) + 0.40, 0.18, 0.40),
-            place(3, "Rurikoin", "瑠璃光院", beat(12), beat(17) + 0.27, 0.18, 0.35),
+            # At Eikando and Rurikoin the name carries over the soft cut and fades during the
+            # second scene, leaving the rest of it clean: after a beat at Eikando, whose first
+            # scene is short, and straight away at Rurikoin, where it has been up for 2.5 s.
+            place(2, "Eikando", "永観堂", beat(6), beat(10) + 0.50, 0.18, 0.50),
+            place(3, "Rurikoin", "瑠璃光院", beat(12), beat(17) + 0.48, 0.18, 0.40),
             place(4, "Tofuku-ji", "東福寺", beat(20), beat(24), 0.18, 0.18),
             place(5, "Kinkaku-ji", "金閣寺", beat(24), 99.0, 0.18),
         ],
@@ -597,7 +600,7 @@ def smooth(u):
 
 
 class TextLayers:
-    def __init__(self, text):
+    def __init__(self, text, band_gap=0.6):
         self.items = []   # (rgba, box, t0, t1, fade_in, fade_out)
         runs = {}         # kind -> [[t0, t1, fade_in, fade_out]]: one band per run of consecutive labels
         for kind, payload, t0, t1, fi, fo in text:
@@ -606,7 +609,7 @@ class TextLayers:
             ys, xs = np.nonzero(arr[..., 3] > 0)
             self.items.append((arr, (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1), t0, t1, fi, fo))
             spans = runs.setdefault(kind, [])
-            if spans and t0 - spans[-1][1] <= 0.6:  # the band holds steady while one name replaces another
+            if spans and t0 - spans[-1][1] <= band_gap:  # the band holds steady while one name replaces another
                 spans[-1][1], spans[-1][3] = t1, fo
             else:
                 spans.append([t0, t1, fi, fo])
@@ -680,7 +683,7 @@ def main():
     set_look(args.look)
     cut = CUTS[args.cut]
     shots, total, timing = timeline(cut)
-    text = None if args.no_text else TextLayers(cut["text"])
+    text = None if args.no_text else TextLayers(cut["text"], cut.get("band_gap", 0.6))
     if args.only:
         shots = [s for s in shots if s["name"] == args.only]
         if not shots:
