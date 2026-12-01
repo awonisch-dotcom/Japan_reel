@@ -18,7 +18,7 @@ same order in every cut; five cuts are defined in `reel/build.py`:
 | `serene20` | 20 s | The same shape, six shots of 3–4 s |
 | `scenes30` | 30 s | Up to two scenes per temple, nine shots of about 3 s |
 | `scenes20` | 20 s | The same nine scenes at 2 s each, with 0.4 s dissolves |
-| `scenes16` | 16 s | Seven scenes: one each for Eikando and Rurikoin, the gate and wide view at Tofuku-ji |
+| `scenes16` | 16 s | Seven scenes, made to loop: the gold window and the koi pond at Rurikoin, the wide view alone at Tofuku-ji |
 
 `serene30`, shot by shot:
 
@@ -46,11 +46,23 @@ Each cut can be rendered in two looks (`--look`):
 - `cinematic`: a standard-range master at 24 fps. Every source frame is kept
   and shown at 24 fps, which plays the footage at 80 % speed (the usual way to
   conform 30p material, so nothing is interpolated or dropped). Camera moves
-  get the blur of a 180-degree shutter, and the picture gets a film grade (a
-  soft toe and shoulder, cool shadows against warm highlights, slightly calmer
-  colour), a stronger glow and vignette, and fine grain. Cut points and music
-  stay where they are in seconds; each shot simply covers a little less of its
-  clip and ends on the same moment.
+  get the blur of a 180-degree shutter. Cut points and music stay where they
+  are in seconds; each shot simply covers a little less of its clip and ends
+  on the same moment. The colour work is done in linear light before the
+  grade:
+  - The phone records colours well outside sRGB (in the opening pond shot,
+    more than 40 % of the frame). Instead of clipping at the sRGB edge, which
+    turns foliage neon and flat, they are folded in smoothly from 72 % of the
+    way to the edge.
+  - Each clip has a saturation trim, and the two clips whose maples sit
+    furthest from the rest get their reds turned a few degrees, so reds and
+    greens match from shot to shot.
+  - Then a film grade (a soft toe and shoulder, cool shadows against warm
+    highlights), a slightly stronger vignette and light sharpening. No grain.
+
+`scenes16` is built for the loop: it opens at full brightness with the title
+already up and the first note on the first frame, and it holds Kinkaku-ji,
+bright, to the last frame. There is no fade at either end.
 
 Craft notes:
 
@@ -98,7 +110,7 @@ reel/fetch_fonts.sh                               # title fonts -> reel/fonts
 music/render.sh $cut work/music                   # score -> work/music/momiji_$cut.wav
 python3 reel/build.py --cut $cut --clips <original clips> --music work/music/momiji_$cut.wav \
         --out output/kyoto_${cut}_hdr.mp4 --sdr-out output/kyoto_${cut}_sdr.mp4
-python3 reel/cover.py --clips <original clips> --out output/cover.jpg
+python3 reel/cover.py --clips <original clips> --out output/cover.jpg   # the Daigo-ji hall, with the title
 ```
 
 `--sdr-out` writes the standard-range copy in the same pass; with `--look

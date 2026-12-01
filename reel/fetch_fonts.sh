@@ -4,7 +4,7 @@
 set -euo pipefail
 dst="${1:-$(cd "$(dirname "$0")" && pwd)/fonts}"
 mkdir -p "$dst"
-css="$(curl -fsS -A 'curl/8' 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;500;600&family=Shippori+Mincho:wght@500;600')"
+css="$(curl -fsS -A 'curl/8' 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;500;600;700&family=Shippori+Mincho:wght@500;600')"
 echo "$css" | awk '
   /font-family/ { split($0, q, "\047"); fam=q[2]; gsub(/ /, "", fam) }
   /font-weight/ { gsub(/[^0-9]/, "", $2); w=$2 }

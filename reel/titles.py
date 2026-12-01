@@ -13,6 +13,7 @@ FONT_DIR = os.environ.get("REEL_FONTS", os.path.join(os.path.dirname(__file__), 
 
 LATIN = "CormorantGaramond-500.ttf"
 LATIN_BOLD = "CormorantGaramond-600.ttf"
+LATIN_HEAVY = "CormorantGaramond-700.ttf"
 MINCHO = "ShipporiMincho-500.ttf"
 MINCHO_BOLD = "ShipporiMincho-600.ttf"
 WHITE = (255, 255, 255, 255)
@@ -56,14 +57,14 @@ def title_card(cy=1180):
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     cx = W / 2
-    centred(d, cy - 204, "AUTUMN IN", font(LATIN_BOLD, 60), 24)
+    centred(d, cy - 204, "AUTUMN IN", font(LATIN_HEAVY, 60), 24)
     centred(d, cy - 138, "KYOTO", font(LATIN, 204), 40)
     kf = font(MINCHO, 78)
     kw = centred(d, cy + 122, "京都", kf, 46)
     for sign in (-1, 1):
         x0 = cx + sign * (kw / 2 + 44)
         d.line([(x0, cy + 178), (x0 + sign * 150, cy + 178)], fill=(255, 255, 255, 210), width=3)
-    centred(d, cy + 254, "FIVE TEMPLES", font(LATIN_BOLD, 50), 22)
+    centred(d, cy + 254, "FIVE TEMPLES", font(LATIN_HEAVY, 52), 22)
     return with_shadow(layer, blur=20, strength=0.65)
 
 
@@ -72,11 +73,11 @@ def place_label(number, latin, kanji, total=5, cy=1345):
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     cx = W / 2
-    nf = font(MINCHO_BOLD, 44)  # lining figures; the Garamond's old-style ones read too small
-    nw = centred(d, cy - 158, f"{number} / {total}", nf, 8)
+    nf = font(MINCHO_BOLD, 54)  # lining figures; the Garamond's old-style ones read too small
+    nw = centred(d, cy - 186, f"{number} / {total}", nf, 10)
     for sign in (-1, 1):
-        x0 = cx + sign * (nw / 2 + 30)
-        d.line([(x0, cy - 126), (x0 + sign * 84, cy - 126)], fill=(255, 255, 255, 210), width=3)
-    centred(d, cy - 90, latin.upper(), font(LATIN_BOLD, 94), 16)
-    centred(d, cy + 26, kanji, font(MINCHO_BOLD, 56), 28)
-    return with_shadow(layer, blur=18, strength=0.7)
+        x0 = cx + sign * (nw / 2 + 32)
+        d.line([(x0, cy - 147), (x0 + sign * 92, cy - 147)], fill=(255, 255, 255, 225), width=4)
+    centred(d, cy - 108, latin.upper(), font(LATIN_HEAVY, 108), 17)
+    centred(d, cy + 28, kanji, font(MINCHO_BOLD, 64), 32)
+    return with_shadow(layer, blur=20, strength=0.85)

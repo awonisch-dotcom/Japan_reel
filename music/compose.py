@@ -13,7 +13,7 @@ dissolves, so each cut of the reel has its own variant of the piece:
   serene20   the same shape in 20 s
   scenes30   up to two scenes per temple, 30 s, one chord per scene
   scenes20   the same nine scenes in 20 s
-  scenes16   seven scenes in 16 s
+  scenes16   seven scenes in 16 s, made to loop: it sounds from the first frame
 
 All three share the outline  IV - I - vi - ... - IV - V - (ii) - IV/V - I:
 a distant bell and the koto rising with the camera over the pond, the theme at
@@ -183,29 +183,33 @@ VARIANTS = {
         celesta=[(10.0, "A6", 40), (11.0, "G6", 36), (17.0, "A6", 46), (18.5, "F6", 44)],
         pad_expr=[(0.0, 24), (2.5, 96), (9.0, 104), (13.0, 116), (14.5, 100), (17.0, 124), (18.5, 118), (20.5, 80)],
     ),
+    # Made to loop: the koto, the bell and a rolled chord all sound on the first frame, and the
+    # last chord is still ringing when the picture ends.
     "scenes16": dict(
-        length=16.0, fade_out=1.2,
-        sections=[(0.0, "Bbmaj9"), (2.0, "F"), (4.5, "Dm7"), (7.0, "Bbmaj7"), (8.5, "C69"),
-                  (9.5, "Gm9"), (11.5, "Bb"), (12.5, "Csus"), (13.5, "Fhome")],
+        length=16.0, fade_out=0.45, bell_vel=(76, 66), pad_open=78,
+        sections=[(0.0, "Bbmaj9"), (2.0, "F"), (4.5, "Dm7"), (7.0, "Bbmaj7"), (9.0, "C69"),
+                  (11.0, "Gm9"), (12.25, "Csus"), (13.5, "Fhome")],
         koto=[
-            (0.5, "A4", 0.5, 62), (1.0, "C5", 0.5, 66), (1.5, "D5", 0.5, 72),
-            (2.0, "F5", 1.0, 82), (3.0, "D5", 0.5, 66), (3.5, "C5", 0.5, 70), (4.0, "A4", 0.5, 64),
+            (0.0, "A4", 0.5, 80), (0.5, "C5", 0.5, 70), (1.0, "D5", 1.0, 76),
+            (2.0, "F5", 1.0, 84), (3.0, "D5", 0.5, 66), (3.5, "C5", 0.5, 70), (4.0, "A4", 0.5, 64),
             (6.0, "F5", 0.5, 56),
-            (7.0, "D5", 0.5, 74), (7.5, "F5", 0.5, 78), (8.0, "A5", 1.0, 84), (9.0, "G5", 0.5, 76),
-            (10.5, "Bb4", 0.5, 60),
-            (11.5, "D5", 0.5, 72), (12.0, "F5", 0.5, 76), (12.5, "G5", 1.0, 80),
+            (7.0, "D5", 0.5, 74), (7.5, "F5", 0.5, 78), (8.0, "A5", 1.0, 84),
+            (9.0, "G5", 1.0, 80), (10.0, "E5", 0.5, 68), (10.5, "D5", 0.5, 68),
+            (11.5, "Bb4", 0.5, 60),
+            (12.25, "D5", 0.4, 72), (12.75, "F5", 0.35, 76), (13.1, "G5", 0.4, 80),
             (13.5, "A5", 1.0, 88), (14.5, "F5", 1.5, 78),
         ],
         shaku=[(4.5, "A4", 1.0, 70), (5.5, "D5", 0.95, 76), (6.5, "C5", 0.45, 66),
-               (9.5, "D5", 1.0, 70), (10.5, "F5", 0.9, 74),
+               (11.0, "D5", 1.15, 72),
                (13.6, "C5", 1.3, 66), (15.0, "A4", 1.0, 60)],
         shaku_expr=[[(4.5, 70), (5.5, 110), (6.4, 100), (6.95, 56)],
-                    [(9.5, 70), (10.2, 104), (10.8, 112), (11.4, 50)],
-                    [(13.6, 70), (14.4, 104), (16.5, 40)]],
-        arrivals=[(2.0, ["F3", "C4", "A4"]), (7.0, ["Bb2", "F3", "D4"]), (13.5, ["F2", "C3", "A3", "F4"])],
+                    [(11.0, 70), (11.6, 110), (12.15, 50)],
+                    [(13.6, 70), (14.4, 104), (16.5, 70)]],
+        arrivals=[(0.0, ["Bb2", "F3", "D4", "A4"]), (2.0, ["F3", "C4", "A4"]), (7.0, ["Bb2", "F3", "D4"]),
+                  (13.5, ["F2", "C3", "A3", "F4"])],
         roll_at=14.6, bells=[0.0, 13.5],
         celesta=[(8.0, "A6", 40), (9.0, "G6", 36), (13.5, "A6", 46), (14.5, "F6", 44)],
-        pad_expr=[(0.0, 28), (2.0, 96), (7.0, 104), (9.5, 116), (11.0, 100), (13.5, 124), (14.5, 118), (16.5, 84)],
+        pad_expr=[(0.0, 78), (2.0, 96), (7.0, 104), (11.0, 114), (12.25, 104), (13.5, 124), (14.5, 120), (16.5, 112)],
     ),
 }
 
@@ -224,7 +228,7 @@ def build(variant):
     def note(ch, pitch, t, dur, vel, human=0.012):
         if isinstance(pitch, str):
             pitch = n(pitch)
-        t = max(0.0, t + rnd.uniform(-human, human))
+        t = max(0.0, t + rnd.uniform(-human, human)) if t > 0 else 0.0  # nothing drifts off the first frame
         vel = max(1, min(127, int(vel + rnd.randint(-3, 3))))
         notes.append([ch, pitch, int(round(t * TPB)), int(round((t + dur) * TPB)), vel])
 
@@ -270,7 +274,8 @@ def build(variant):
 
     for ch in (PAD, STR):
         shape(ch, v["pad_expr"])
-    shape(BASS, [(0.0, 30), (3.0, 100), (end - 3.0, 100), (end, 60)])
+    opening = v.get("pad_open")  # set where the piece must sound from its first frame
+    shape(BASS, [(0.0, opening or 30), (3.0, 100), (end - 3.0, 100), (end, 96 if opening else 60)])
 
     # ------------------------------------------------------- koto and harp
     for t, p, dur, vel in v["koto"]:
@@ -288,10 +293,11 @@ def build(variant):
         shape(SHAKU, phrase)
 
     # ---------------------------------------------- bell and a little light
+    first, later = v.get("bell_vel", (58, 64))
     for i, t in enumerate(v["bells"]):
         ring = min(6.0, end - t)
-        note(BELL, "F3", t, ring, 58 if i == 0 else 64, human=0)
-        note(BELL, "C4", t, ring, 40 if i == 0 else 44, human=0)
+        note(BELL, "F3", t, ring, first if i == 0 else later, human=0)
+        note(BELL, "C4", t, ring, (first if i == 0 else later) - 18, human=0)
     for t, p, vel in v["celesta"]:
         note(CEL, p, t, 2.5, vel)
 

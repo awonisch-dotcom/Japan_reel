@@ -149,25 +149,28 @@ CUTS = {
             place(5, "Kinkaku-ji", "金閣寺", 17.05, 99.0, 0.3),
         ],
     ),
-    # 16 seconds: seven scenes.  Eikando and Rurikoin keep one scene each, and 2.5 s so their
-    # names stay readable for 2 s; Tofuku-ji keeps the gate leading into the wide view.
+    # 16 seconds, seven scenes, made to loop: it opens at full brightness with the title up and
+    # holds Kinkaku-ji to the last frame.  Rurikoin has the gold window and the koi pond;
+    # Tofuku-ji is the wide view alone.  `sat` trims each clip's colour so the reds and greens
+    # sit at the same strength from shot to shot (the pond and Tofuku-ji run hottest), and
+    # `red_hue` turns those two clips' maples a few degrees to match the others.
     "scenes16": dict(
-        end=16.0, dissolve=12, fade_in=15, fade_out=18,
+        end=16.0, dissolve=12, fade_in=0, fade_out=0,
         shots=[
-            dict(POND, name="pond", at=0.0, start=4.90),
-            dict(DAIGO_FRONT, name="daigo", at=2.0, start=5.70, zoom=(1.00, 1.015), focus=(0.50, 0.30)),
-            dict(EIKAN_RAIN, name="eikan_rain", at=4.5, start=1.20, zoom=(1.00, 1.02)),
-            dict(RURI, name="ruri_pink", at=7.0, start=9.00),
-            dict(TOFUKU_GATE, name="gate", at=9.5, start=1.20, zoom=(1.00, 1.02)),
-            dict(TOFUKU, name="tofuku", at=11.5, start=4.30, slow=(0, 3)),
-            dict(KINKAKU, name="kinkaku", at=13.5, start=0.50, zoom=(1.00, 1.025)),
+            dict(POND, name="pond", at=0.0, start=4.90, sat=0.80, red_hue=3.0),
+            dict(DAIGO_FRONT, name="daigo", at=2.0, start=5.70, zoom=(1.00, 1.015), focus=(0.50, 0.30), sat=0.95),
+            dict(EIKAN_RAIN, name="eikan_rain", at=4.5, start=1.20, zoom=(1.00, 1.02), sat=0.95),
+            dict(RURI, name="ruri_gold", at=7.0, start=0.10, sat=0.90),
+            dict(RURI_KOI, name="ruri_koi", at=9.0, start=1.00, zoom=(1.00, 1.02), sat=0.92),
+            dict(TOFUKU, name="tofuku", at=11.0, start=4.30, slow=(0, 3), sat=0.82, red_hue=2.5),
+            dict(KINKAKU, name="kinkaku", at=13.5, start=0.50, zoom=(1.00, 1.025), sat=0.95),
         ],
         text=[
-            ("title", None, 0.0, 1.85, 0.4, 0.3),
+            ("title", None, -0.5, 1.85, 0.4, 0.3),  # already up on the first frame
             place(1, "Daigo-ji", "醍醐寺", 1.9, 4.45, 0.25, 0.25),
             place(2, "Eikando", "永観堂", 4.45, 6.95, 0.25, 0.25),
-            place(3, "Rurikoin", "瑠璃光院", 6.95, 9.45, 0.25, 0.25),
-            place(4, "Tofuku-ji", "東福寺", 9.45, 13.45, 0.25, 0.25),
+            place(3, "Rurikoin", "瑠璃光院", 6.95, 10.95, 0.25, 0.25),
+            place(4, "Tofuku-ji", "東福寺", 10.95, 13.45, 0.25, 0.25),
             place(5, "Kinkaku-ji", "金閣寺", 13.45, 99.0, 0.25),
         ],
     ),
@@ -178,7 +181,8 @@ GLOW_SIGMA = 26     # pixels
 TEXT_WHITE = 0.75      # HLG signal for white type: HDR reference white (BT.2408), about 203 nits
 SDR_TEXT_WHITE = 0.92  # in the tone-mapped standard-range copy, where 0.75 would come out grey
 # soft dark band behind the type so it holds against bright scenery: (centre y, sigma, strength)
-SCRIM = {"title": (1190, 250, 0.24), "place": (1338, 160, 0.28)}
+SCRIM = {"title": (1190, 250, 0.26), "place": (1330, 175, 0.44)}
+SCRIM_WIDTH = 430      # the gradient is strongest behind the caption and eases to 55 % at the frame edges
 SCRIM_LEAD = 0.2       # the band leads and trails the type by this much, so changeovers cross-fade
 
 DECODE = "zscale=min=2020_ncl:rin=limited:m=gbr:r=full,format=gbrp16le"
@@ -186,37 +190,42 @@ ENCODE = "zscale=min=gbr:rin=full:m=2020_ncl:r=limited,format=yuv420p10le"
 TONEMAP = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
            "zscale=t=bt709:m=bt709:r=tv,format=yuv420p,eq=gamma=1.06:saturation=1.03")
 # The same tone map with a film grade applied in 16-bit RGB before the picture goes to 8-bit:
-# a soft toe and shoulder, cool shadows against warm highlights, slightly calmer colour.
+# a soft toe and shoulder, and cool shadows against warm highlights.  Everything is done in RGB,
+# so the encoded picture never leaves the sRGB cube (a saturation boost in YUV can).
 FILM_TONEMAP = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
                 "zscale=t=bt709,format=gbrp16le,"
-                "curves=all='0/0 0.08/0.092 0.25/0.238 0.5/0.5 0.75/0.772 1/0.975',"
-                "colorbalance=rs=-0.03:bs=0.035:rh=0.03:bh=-0.035,"
-                "zscale=min=gbr:rin=full:m=bt709:r=tv,format=yuv420p,eq=gamma=1.05:saturation=0.96")
+                "curves=all='0/0 0.08/0.103 0.25/0.255 0.5/0.517 0.75/0.782 1/0.975',"
+                "colorbalance=rs=-0.02:bs=0.025:rh=0.03:bh=-0.035,"
+                "zscale=min=gbr:rin=full:m=bt709:r=tv,format=yuv420p,"
+                "unsharp=5:5:0.35:5:5:0")   # light: phone noise reduction leaves foliage soft
 
 # The look.  "clean" is the phone's own HDR picture at 30 fps.  "cinematic" is a standard-range
 # master at 24 fps: every source frame is kept and shown at 24 fps (80 % speed, the usual way
 # to conform 30p footage, so nothing is interpolated or dropped), camera moves get the blur of
-# a 180-degree shutter, and the picture gets the film grade, a stronger glow and vignette, and
-# fine grain.
+# a 180-degree shutter, colours are folded softly into sRGB instead of clipping at its edge
+# (`fit`), and the picture gets the film grade and a slightly stronger vignette.  No grain.
 LOOKS = {
-    "clean": dict(fps=30, vignette=0.09, glow=0.16, shutter=0.0, grain=0.0, tonemap=TONEMAP),
-    "cinematic": dict(fps=24, vignette=0.15, glow=0.22, shutter=0.5, grain=0.013, tonemap=FILM_TONEMAP),
+    "clean": dict(fps=30, vignette=0.09, glow=0.16, shutter=0.0, grain=0.0, sat=1.0, fit=False, tonemap=TONEMAP),
+    "cinematic": dict(fps=24, vignette=0.14, glow=0.10, shutter=0.5, grain=0.0, sat=0.96, fit=True,
+                      tonemap=FILM_TONEMAP),
 }
 LOOK = "clean"
 VIGNETTE = GLOW = SHUTTER = GRAIN = 0.0  # set by set_look()
+LOOK_SAT, GAMUT_FIT = 1.0, False
 VIG = None
 SDR_CHAIN = TONEMAP
 
 
 def set_look(name):
     """Select the look: frame rate, lens character and the standard-range grade."""
-    global LOOK, FPS, VIGNETTE, GLOW, SHUTTER, GRAIN, SDR_CHAIN, VIG
+    global LOOK, FPS, VIGNETTE, GLOW, SHUTTER, GRAIN, SDR_CHAIN, VIG, LOOK_SAT, GAMUT_FIT
     look = LOOKS[name]
     LOOK, FPS, SDR_CHAIN = name, look["fps"], look["tonemap"]
+    LOOK_SAT, GAMUT_FIT = look["sat"], look["fit"]
     VIGNETTE, GLOW, SHUTTER, GRAIN = look["vignette"], look["glow"], look["shutter"], look["grain"]
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     r = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2) / np.sqrt(2)
-    VIG = ((1.0 - VIGNETTE * np.clip(r, 0, 1) ** 2.2) / 65535.0)[..., None].astype(np.float32)
+    VIG = (1.0 - VIGNETTE * np.clip(r, 0, 1) ** 2.2)[..., None].astype(np.float32)
 
 
 def timeline(cut):
@@ -288,6 +297,54 @@ def solve_gain(sample, target):
         else:
             hi = mid
     return (lo * hi) ** 0.5
+
+
+# ------------------------------------------------------------------- colour
+_M_709 = np.array([[1.6605, -0.5876, -0.0728], [-0.1246, 1.1329, -0.0083], [-0.0182, -0.1006, 1.1187]], np.float32)
+_M_2020 = np.linalg.inv(_M_709).astype(np.float32)   # BT.709 -> BT.2020, linear light
+_LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
+_LIN16F = _LIN16.astype(np.float32)
+GAMUT_KNEE = 0.72  # colours within this share of the way to the sRGB edge are left alone
+
+
+_K = np.float32(1 / np.sqrt(3))
+
+
+def colour(frame, sat=1.0, fit=False, red_hue=0.0):
+    """uint16 HLG frame -> float32 HLG signal, with colour handled in linear light.
+
+    Saturation scales each pixel's colour about its own luminance.  `red_hue` turns the reds
+    only, by that many degrees toward orange (negative: toward crimson), which is how the
+    maples are matched from one clip to the next; luminance is kept.  `fit` then folds what
+    is still outside sRGB back inside: the distance to the gamut edge is compressed smoothly
+    from the knee on, so strong colours keep their gradations instead of all landing on the edge.
+    """
+    rgb = _LIN16F[frame] @ _M_709.T
+    y = (rgb @ _LUMA)[..., None]
+    chroma = rgb - y
+    if sat != 1.0:
+        chroma *= sat
+    if red_hue:
+        r, g, b = chroma[..., 0], chroma[..., 1], chroma[..., 2]
+        # how clearly red leads the other two channels, 0..1
+        lead = (r - np.maximum(g, b)) / np.maximum(y[..., 0] + r, 1e-6)
+        w = np.clip((lead - 0.08) / 0.30, 0, 1)
+        w = (w * w * (3 - 2 * w) * np.sin(np.radians(red_hue)))[..., None]
+        # small rotation about the grey axis: red -> orange for a positive angle
+        turn = np.stack((b - g, r - b, g - r), axis=-1) * _K
+        chroma = chroma + w * turn
+        chroma -= (chroma @ _LUMA)[..., None]
+    if fit:
+        # d = how far the pixel is toward the sRGB edge along its own hue: 1 at the edge
+        d = -chroma.min(axis=2, keepdims=True) / np.maximum(y, 1e-6)
+        over = np.maximum(d - GAMUT_KNEE, 0) / (1 - GAMUT_KNEE)
+        chroma *= np.where(d > GAMUT_KNEE, (GAMUT_KNEE + (1 - GAMUT_KNEE) * np.tanh(over)) / np.maximum(d, 1e-6), 1.0)
+    rgb = np.maximum((y + chroma) @ _M_2020.T, 0)
+    low = rgb <= 1 / 12
+    out = np.empty_like(rgb)
+    out[low] = np.sqrt(3 * rgb[low])
+    out[~low] = _A * np.log(12 * rgb[~low] - _B) + _C
+    return out
 
 
 # ------------------------------------------------------------------ helpers
@@ -389,6 +446,16 @@ def slow_motion(a, b, steps):
     return out
 
 
+def box_kernel(length):
+    """Centred box filter of any length in pixels; the two end taps carry the fraction."""
+    length = max(1.0, float(length))
+    n = int(np.ceil((length - 1) / 2 - 1e-9))
+    k = np.ones(2 * n + 1, np.float32)
+    if n:
+        k[0] = k[-1] = (length - (2 * n - 1)) / 2
+    return k / k.sum()
+
+
 def bloom(frame):
     """Let the highlights breathe into their surroundings; nothing gets darker."""
     if not GLOW:
@@ -429,7 +496,7 @@ def render_shot(shot, clips_dir):
 
     # stabilisation: follow a smoothed version of the measured camera path
     shifts = np.zeros((n, 2))
-    blur = np.ones((n, 2), int)
+    blur = np.ones((n, 2))
     z_stab = 1.0
     if shot.get("stab"):
         g = [small_gray(f) for f in frames]
@@ -440,8 +507,7 @@ def render_shot(shot, clips_dir):
         shifts = steady - cam
         if SHUTTER:
             # blur along the camera move, as long as the shutter would have been open (odd kernels)
-            travel = np.abs(np.gradient(steady, axis=0)) * SHUTTER
-            blur = 1 + 2 * np.round(travel / 2).astype(int)
+            blur = 1 + np.abs(np.gradient(steady, axis=0)) * SHUTTER  # box length in pixels
         margin = np.abs(shifts).max(axis=0)
         z_stab = max(1.0, W / (W - 2 * margin[0] - 2), H / (H - 2 * margin[1] - 2))
 
@@ -457,15 +523,21 @@ def render_shot(shot, clips_dir):
 
     z0, z1 = shot.get("zoom", (1.0, 1.0))
     focus = shot.get("focus", (0.5, 0.5))
+    grade = shot.get("sat", 1.0) * LOOK_SAT
+    red_hue = shot.get("red_hue", 0.0) if GAMUT_FIT else 0.0
     for i in range(n):
         f, frames[i] = frames[i], None  # release as we go
         z = (z0 + (z1 - z0) * i / max(1, n - 1)) * z_stab
         if abs(gains[i] - 1.0) > 0.004:
             f = gain_lut(gains[i])[f]
-        if blur[i].max() > 1:
-            f = cv2.blur(f, (int(blur[i, 0]), int(blur[i, 1])), borderType=cv2.BORDER_REPLICATE)
+        if blur[i].max() > 1.25:
+            f = cv2.sepFilter2D(f, -1, box_kernel(blur[i, 0]), box_kernel(blur[i, 1]), borderType=cv2.BORDER_REPLICATE)
         f = affine(f, z, focus, tuple(shifts[i]))
-        yield bloom(f.astype(np.float32) * VIG)
+        if grade != 1.0 or GAMUT_FIT:
+            f = colour(f, grade, GAMUT_FIT, red_hue)
+        else:
+            f = f.astype(np.float32) / 65535.0
+        yield bloom(f * VIG)
 
 
 def smooth(u):
@@ -488,10 +560,12 @@ class TextLayers:
             else:
                 spans.append([t0, t1, fi, fo])
         self.bands = []
-        y = np.arange(H, dtype=np.float32)
+        y = np.arange(H, dtype=np.float32)[:, None]
+        x = np.arange(W, dtype=np.float32)[None, :]
+        across = 0.55 + 0.45 * np.exp(-((x - W / 2) ** 2) / (2 * SCRIM_WIDTH ** 2))
         for kind, spans in runs.items():
             cy, sigma, strength = SCRIM[kind]
-            band = (strength * np.exp(-((y - cy) ** 2) / (2 * sigma ** 2)))[:, None, None]
+            band = (strength * np.exp(-((y - cy) ** 2) / (2 * sigma ** 2)) * across)[..., None]
             for t0, t1, fi, fo in spans:
                 self.bands.append((band, t0 - SCRIM_LEAD, t1 + SCRIM_LEAD, fi + SCRIM_LEAD, fo + SCRIM_LEAD))
 
@@ -525,9 +599,10 @@ def encoder(out_path, music, mode):
         quality = ["-preset", "veryfast", "-crf", "20"]
         if mode == "preview":
             vf += ",scale=540:960:flags=lanczos"
-        else:  # grain needs a little more room than a clean picture
-            quality = ["-profile:v", "high", "-preset", "slow", "-crf", "16" if GRAIN else "18",
-                       "-maxrate", "16M" if GRAIN else "12M", "-bufsize", "32M" if GRAIN else "24M"]
+        else:
+            master = LOOK == "cinematic"
+            quality = ["-profile:v", "high", "-preset", "slow", "-crf", "17" if master else "18",
+                       "-maxrate", "14M" if master else "12M", "-bufsize", "28M" if master else "24M"]
         cmd += ["-vf", vf, "-c:v", "libx264", *quality, "-g", str(2 * FPS), "-pix_fmt", "yuv420p",
                 "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
     if music:
