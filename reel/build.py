@@ -16,7 +16,8 @@ Cuts (see CUTS below):
   serene20   the same shape in 20 s
   scenes30   up to two scenes per temple, 30 s
   scenes20   the same nine scenes in 20 s
-  scenes16   seven scenes in 16 s
+  scenes16   eight scenes in 16 s, phrased by temple, with the original score
+  song16     the same eight scenes re-timed to the beats of the song it is posted with
 """
 import argparse
 import glob
@@ -57,6 +58,17 @@ KINKAKU = dict(clip="20261128_153619", stab=15, focus=(0.52, 0.30), hold_exposur
 
 def place(number, latin, kanji, t0, t1, fade_in=0.6, fade_out=0.5):
     return ("place", (number, latin, kanji), t0, t1, fade_in, fade_out)
+
+
+# The song the reel is posted with (16 s of it, as placed in the Instagram editor), measured
+# from its bass line: the bass enters on a downbeat at 1.29 s, and from there the chords change
+# once a bar of 2.066 s (116 bpm): F, G, Am, Am, F, G, Am.  beat(k) is the time of beat k, with
+# beat 0 on that first downbeat; every fourth beat is a bar line.
+SONG_T0, SONG_BEAT = 1.2925, 0.5166
+
+
+def beat(k):
+    return round(SONG_T0 + SONG_BEAT * k, 3)
 
 
 CUTS = {
@@ -178,6 +190,34 @@ CUTS = {
             place(3, "Rurikoin", "瑠璃光院", 7.75, 11.5, 0.18, 0.18),
             place(4, "Tofuku-ji", "東福寺", 11.5, 13.5, 0.18, 0.18),
             place(5, "Kinkaku-ji", "金閣寺", 13.5, 99.0, 0.18),
+        ],
+    ),
+    # The 16-second cut re-timed to that song.  Every transition sits on a beat, and the strong
+    # ones on the song's own events: the pond gives way to the Daigo-ji hall as the bass enters,
+    # Tofuku-ji and Kinkaku-ji arrive on chord changes, Rurikoin on a bar line.  The title holds
+    # across the first of these, over the hall, until the Daigo-ji name replaces it two beats
+    # later.  Second scenes come in on a soft cut one beat after the chord has moved.
+    "song16": dict(
+        end=16.0, dissolve=15, fade_in=0, fade_out=0,
+        shots=[
+            dict(POND, name="pond", at=0.0, start=5.74, sat=0.80, red_hue=3.0),
+            dict(DAIGO_FRONT, name="daigo", at=beat(0), start=5.10, zoom=(1.00, 1.015), focus=(0.50, 0.30),
+                 sat=0.95, mix=8),                                              # the bass enters
+            dict(EIKAN_RAIN, name="eikan_rain", at=beat(6), start=1.20, zoom=(1.00, 1.02), sat=0.95),
+            dict(EIKAN_ROOF, name="eikan_roof", at=beat(9), start=1.00, zoom=(1.035, 1.00), sat=0.80,
+                 red_hue=1.0, exposure=1.2, mix=5),
+            dict(RURI, name="ruri_gold", at=beat(12), start=0.10, sat=0.90),      # bar line
+            dict(RURI_KOI, name="ruri_koi", at=beat(17), start=1.00, zoom=(1.00, 1.035), sat=0.92, mix=5),
+            dict(TOFUKU, name="tofuku", at=beat(20), start=4.30, slow=(0, 3), sat=0.82, red_hue=2.5),  # G
+            dict(KINKAKU, name="kinkaku", at=beat(24), start=0.80, zoom=(1.00, 1.03), sat=0.95, mix=21),  # Am
+        ],
+        text=[
+            ("title", None, -0.5, beat(2) + 0.06, 0.4, 0.22),
+            place(1, "Daigo-ji", "醍醐寺", beat(2) - 0.02, beat(6), 0.18, 0.18),
+            place(2, "Eikando", "永観堂", beat(6), beat(12), 0.18, 0.18),
+            place(3, "Rurikoin", "瑠璃光院", beat(12), beat(20), 0.18, 0.18),
+            place(4, "Tofuku-ji", "東福寺", beat(20), beat(24), 0.18, 0.18),
+            place(5, "Kinkaku-ji", "金閣寺", beat(24), 99.0, 0.18),
         ],
     ),
 }

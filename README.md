@@ -10,7 +10,7 @@ and the rendered videos are not stored here.
 Serene rather than fast: unhurried shots, each played in real time and joined
 by slow dissolves. The picture fades up from black and back down at the end.
 Nothing is sped up and there are no hard cuts. Five temples, numbered, in the
-same order in every cut; five cuts are defined in `reel/build.py`:
+same order in every cut; six cuts are defined in `reel/build.py`:
 
 | Cut | Length | Shape |
 |---|---|---|
@@ -19,6 +19,7 @@ same order in every cut; five cuts are defined in `reel/build.py`:
 | `scenes30` | 30 s | Up to two scenes per temple, nine shots of about 3 s |
 | `scenes20` | 20 s | The same nine scenes at 2 s each, with 0.4 s dissolves |
 | `scenes16` | 16 s | Eight scenes of 1.5–2.5 s, phrased by temple and made to loop: two each for Eikando (pond, maple before the roof) and Rurikoin (gold window, koi pond), the wide view alone at Tofuku-ji |
+| `song16` | 16 s | The same eight scenes, re-timed to the beats of the song the reel is posted with |
 
 `serene30`, shot by shot:
 
@@ -75,6 +76,17 @@ moving in and easing out. In the score the harmony arrives with each temple,
 and inside Eikando and Rurikoin it moves half a second after or before the
 picture cuts, never on it; the piano takes a breath before each new chord.
 
+`song16` is `scenes16` re-timed to a song chosen in the Instagram editor
+instead of the original score. The song was measured from its bass line: the
+bass enters on a downbeat at 1.29 s, and from there the chords change once a
+bar of 2.07 s (116 bpm). Every transition sits on a beat, within a frame: the
+pond gives way to the Daigo-ji hall as the bass enters, Tofuku-ji and
+Kinkaku-ji arrive on chord changes, Rurikoin on a bar line, and second scenes
+come in on a soft cut one beat after the chord has moved. The title holds
+across the first of these, over the hall, for two beats. Render it without
+`--music` and add the song in the app, starting at the same point of the song;
+the grid is the two constants above the `beat()` helper in `reel/build.py`.
+
 Craft notes:
 
 - The phone records 10-bit HLG HDR and the reel stays in it end to end (HEVC
@@ -116,7 +128,7 @@ the FluidR3_GM soundfont, Python 3 with `numpy`, `scipy`, `pillow`,
 `opencv-python-headless` and `mido`.
 
 ```sh
-cut=serene30                                      # or serene20, scenes30, scenes20, scenes16
+cut=serene30                                      # or serene20, scenes30, scenes20, scenes16 (song16: no score)
 reel/fetch_fonts.sh                               # title fonts -> reel/fonts
 music/render.sh $cut work/music                   # score -> work/music/momiji_$cut.wav
 python3 reel/build.py --cut $cut --clips <original clips> --music work/music/momiji_$cut.wav \
