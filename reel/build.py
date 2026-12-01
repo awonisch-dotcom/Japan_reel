@@ -215,7 +215,8 @@ CUTS = {
             ("title", None, -0.5, beat(2) + 0.06, 0.4, 0.22),
             place(1, "Daigo-ji", "醍醐寺", beat(2) - 0.02, beat(6), 0.18, 0.18),
             place(2, "Eikando", "永観堂", beat(6), beat(12), 0.18, 0.18),
-            place(3, "Rurikoin", "瑠璃光院", beat(12), beat(20), 0.18, 0.18),
+            # after 2.5 s over the window the name goes as the koi pond comes in, which plays clean
+            place(3, "Rurikoin", "瑠璃光院", beat(12), beat(17) + 0.27, 0.18, 0.35),
             place(4, "Tofuku-ji", "東福寺", beat(20), beat(24), 0.18, 0.18),
             place(5, "Kinkaku-ji", "金閣寺", beat(24), 99.0, 0.18),
         ],
