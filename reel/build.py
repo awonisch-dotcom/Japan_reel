@@ -2,7 +2,8 @@
 """Assemble the Kyoto reel (serene cuts, HDR).
 
     python3 reel/build.py --cut <name> --clips <dir with the original phone clips> --out <mp4>
-                          [--sdr-out <mp4>] [--music <wav>] [--preview] [--only SHOT] [--no-text]
+                          [--look cinematic] [--sdr-out <mp4>] [--music <wav>] [--preview]
+                          [--only SHOT] [--no-text]
 
 Unhurried shots, each played in real time and joined by slow dissolves; the
 picture fades up from black and back down at the end.  Nothing is sped up and
@@ -30,7 +31,9 @@ from scipy.ndimage import gaussian_filter1d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import titles  # noqa: E402
 
-W, H, FPS = 1080, 1920, 30
+W, H = 1080, 1920
+SRC_FPS = 30   # what the phone shoots; shot lists below count dissolves and fades in these frames
+FPS = 30       # output frame rate, set by the look
 
 # --------------------------------------------------------------------- edit
 # Shots: `at` is where the dissolve into the shot is centred (seconds); the
@@ -171,8 +174,6 @@ CUTS = {
 }
 PLACES = 5
 
-VIGNETTE = 0.09     # corner darkening, in HLG signal
-GLOW = 0.16         # soft bloom around highlights, like a diffusion filter
 GLOW_SIGMA = 26     # pixels
 TEXT_WHITE = 0.75      # HLG signal for white type: HDR reference white (BT.2408), about 203 nits
 SDR_TEXT_WHITE = 0.92  # in the tone-mapped standard-range copy, where 0.75 would come out grey
@@ -184,19 +185,74 @@ DECODE = "zscale=min=2020_ncl:rin=limited:m=gbr:r=full,format=gbrp16le"
 ENCODE = "zscale=min=gbr:rin=full:m=2020_ncl:r=limited,format=yuv420p10le"
 TONEMAP = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
            "zscale=t=bt709:m=bt709:r=tv,format=yuv420p,eq=gamma=1.06:saturation=1.03")
+# The same tone map with a film grade applied in 16-bit RGB before the picture goes to 8-bit:
+# a soft toe and shoulder, cool shadows against warm highlights, slightly calmer colour.
+FILM_TONEMAP = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
+                "zscale=t=bt709,format=gbrp16le,"
+                "curves=all='0/0 0.08/0.092 0.25/0.238 0.5/0.5 0.75/0.772 1/0.975',"
+                "colorbalance=rs=-0.03:bs=0.035:rh=0.03:bh=-0.035,"
+                "zscale=min=gbr:rin=full:m=bt709:r=tv,format=yuv420p,eq=gamma=1.05:saturation=0.96")
+
+# The look.  "clean" is the phone's own HDR picture at 30 fps.  "cinematic" is a standard-range
+# master at 24 fps: every source frame is kept and shown at 24 fps (80 % speed, the usual way
+# to conform 30p footage, so nothing is interpolated or dropped), camera moves get the blur of
+# a 180-degree shutter, and the picture gets the film grade, a stronger glow and vignette, and
+# fine grain.
+LOOKS = {
+    "clean": dict(fps=30, vignette=0.09, glow=0.16, shutter=0.0, grain=0.0, tonemap=TONEMAP),
+    "cinematic": dict(fps=24, vignette=0.15, glow=0.22, shutter=0.5, grain=0.013, tonemap=FILM_TONEMAP),
+}
+LOOK = "clean"
+VIGNETTE = GLOW = SHUTTER = GRAIN = 0.0  # set by set_look()
+VIG = None
+SDR_CHAIN = TONEMAP
+
+
+def set_look(name):
+    """Select the look: frame rate, lens character and the standard-range grade."""
+    global LOOK, FPS, VIGNETTE, GLOW, SHUTTER, GRAIN, SDR_CHAIN, VIG
+    look = LOOKS[name]
+    LOOK, FPS, SDR_CHAIN = name, look["fps"], look["tonemap"]
+    VIGNETTE, GLOW, SHUTTER, GRAIN = look["vignette"], look["glow"], look["shutter"], look["grain"]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    r = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2) / np.sqrt(2)
+    VIG = ((1.0 - VIGNETTE * np.clip(r, 0, 1) ** 2.2) / 65535.0)[..., None].astype(np.float32)
 
 
 def timeline(cut):
-    """Frame ranges of a cut: each shot runs half a dissolve past its boundaries."""
-    total = int(round(cut["end"] * FPS))
-    half = cut["dissolve"] // 2
+    """Frame ranges of a cut at the output frame rate.
+
+    Each shot runs half a dissolve past its boundaries.  Returns the shots, the total frame
+    count and the dissolve and fade lengths in output frames.
+    """
+    def span(fps):
+        total = int(round(cut["end"] * fps))
+        half = max(1, int(round(cut["dissolve"] * fps / SRC_FPS / 2)))
+        out = []
+        for i, shot in enumerate(cut["shots"]):
+            nxt = cut["shots"][i + 1]["at"] if i + 1 < len(cut["shots"]) else cut["end"]
+            out.append((max(0, int(round(shot["at"] * fps)) - half), min(total, int(round(nxt * fps)) + half)))
+        return out, total, half
+
+    spans, total, half = span(FPS)
+    native, _, _ = span(SRC_FPS)
     shots = []
-    for i, shot in enumerate(cut["shots"]):
-        nxt = cut["shots"][i + 1]["at"] if i + 1 < len(cut["shots"]) else cut["end"]
-        t0 = max(0, int(round(shot["at"] * FPS)) - half)
-        t1 = min(total, int(round(nxt * FPS)) + half)
-        shots.append(dict(shot, t0=t0, t1=t1, frames=t1 - t0))
-    return shots, total
+    for shot, (t0, t1), (s0, s1) in zip(cut["shots"], spans, native):
+        shot = dict(shot, t0=t0, t1=t1, frames=t1 - t0)
+        if FPS != SRC_FPS:
+            # Conformed footage plays slower, so a shot uses less of its clip.  Keep the moment
+            # the shot was built around: where a move comes to rest, or where the focus lands.
+            if shot.get("slow"):
+                head, factor = shot["slow"]
+                kept = int(round(head * FPS / SRC_FPS))
+                shot.update(slow=(kept, factor), start=shot["start"] + (head - kept) / SRC_FPS)
+            else:
+                shot["start"] += ((s1 - s0) - shot["frames"]) / SRC_FPS
+        shots.append(shot)
+    scale = FPS / SRC_FPS
+    timing = dict(dissolve=2 * half, fade_in=max(1, int(round(cut["fade_in"] * scale))),
+                  fade_out=max(1, int(round(cut["fade_out"] * scale))))
+    return shots, total, timing
 
 
 # ------------------------------------------------------- HLG transfer curve
@@ -333,12 +389,6 @@ def slow_motion(a, b, steps):
     return out
 
 
-yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-_r = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2) / np.sqrt(2)
-VIG = ((1.0 - VIGNETTE * np.clip(_r, 0, 1) ** 2.2) / 65535.0)[..., None].astype(np.float32)
-del yy, xx, _r
-
-
 def bloom(frame):
     """Let the highlights breathe into their surroundings; nothing gets darker."""
     if not GLOW:
@@ -347,6 +397,17 @@ def bloom(frame):
     soft = cv2.resize(cv2.GaussianBlur(small, (0, 0), GLOW_SIGMA / 4), (W, H), interpolation=cv2.INTER_LINEAR)
     np.maximum(soft, frame, out=soft)
     return frame + GLOW * (soft - frame)
+
+
+def add_grain(frame, rng):
+    """Fine luminance grain, about 1.5 px across, strongest in the mid-tones."""
+    g = rng.standard_normal((H * 2 // 3, W * 2 // 3)).astype(np.float32)
+    g = cv2.resize(g, (W, H), interpolation=cv2.INTER_CUBIC)
+    level = frame.mean(axis=2)
+    np.clip(level, 0, 1, out=level)
+    g *= GRAIN * (0.3 + 2.8 * level * (1 - level))
+    frame += g[..., None]
+    return frame
 
 
 def render_shot(shot, clips_dir):
@@ -368,13 +429,19 @@ def render_shot(shot, clips_dir):
 
     # stabilisation: follow a smoothed version of the measured camera path
     shifts = np.zeros((n, 2))
+    blur = np.ones((n, 2), int)
     z_stab = 1.0
     if shot.get("stab"):
         g = [small_gray(f) for f in frames]
         win = np.outer(np.hanning(g[0].shape[0]), np.hanning(g[0].shape[1])).astype(np.float32)
         step = np.array([(0.0, 0.0)] + [phase_shift(g[i], g[i + 1], win) for i in range(n - 1)]) * 4
         cam = np.cumsum(step, axis=0)
-        shifts = smooth_path(cam, shot["stab"]) - cam
+        steady = smooth_path(cam, shot["stab"])
+        shifts = steady - cam
+        if SHUTTER:
+            # blur along the camera move, as long as the shutter would have been open (odd kernels)
+            travel = np.abs(np.gradient(steady, axis=0)) * SHUTTER
+            blur = 1 + 2 * np.round(travel / 2).astype(int)
         margin = np.abs(shifts).max(axis=0)
         z_stab = max(1.0, W / (W - 2 * margin[0] - 2), H / (H - 2 * margin[1] - 2))
 
@@ -395,6 +462,8 @@ def render_shot(shot, clips_dir):
         z = (z0 + (z1 - z0) * i / max(1, n - 1)) * z_stab
         if abs(gains[i] - 1.0) > 0.004:
             f = gain_lut(gains[i])[f]
+        if blur[i].max() > 1:
+            f = cv2.blur(f, (int(blur[i, 0]), int(blur[i, 1])), borderType=cv2.BORDER_REPLICATE)
         f = affine(f, z, focus, tuple(shifts[i]))
         yield bloom(f.astype(np.float32) * VIG)
 
@@ -452,14 +521,15 @@ def encoder(out_path, music, mode):
                 "-color_primaries", "bt2020", "-color_trc", "arib-std-b67", "-colorspace", "bt2020nc",
                 "-color_range", "tv"]
     else:
-        vf = ENCODE + ",setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc," + TONEMAP
+        vf = ENCODE + ",setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc," + SDR_CHAIN
         quality = ["-preset", "veryfast", "-crf", "20"]
         if mode == "preview":
             vf += ",scale=540:960:flags=lanczos"
-        else:
-            quality = ["-profile:v", "high", "-preset", "slow", "-crf", "18", "-maxrate", "12M", "-bufsize", "24M"]
-        cmd += ["-vf", vf, "-c:v", "libx264", *quality, "-pix_fmt", "yuv420p", "-color_primaries", "bt709",
-                "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
+        else:  # grain needs a little more room than a clean picture
+            quality = ["-profile:v", "high", "-preset", "slow", "-crf", "16" if GRAIN else "18",
+                       "-maxrate", "16M" if GRAIN else "12M", "-bufsize", "32M" if GRAIN else "24M"]
+        cmd += ["-vf", vf, "-c:v", "libx264", *quality, "-g", str(2 * FPS), "-pix_fmt", "yuv420p",
+                "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
     if music:
         cmd += ["-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest"]
     cmd += ["-movflags", "+faststart", out_path]
@@ -469,17 +539,21 @@ def encoder(out_path, music, mode):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cut", default="serene30", choices=sorted(CUTS))
+    ap.add_argument("--look", default="clean", choices=sorted(LOOKS),
+                    help="clean: HDR at 30 fps.  cinematic: standard range at 24 fps with a film grade")
     ap.add_argument("--clips", required=True, help="directory with the original HDR phone clips")
     ap.add_argument("--music", help="soundtrack wav (omit for a silent master)")
-    ap.add_argument("--out", required=True, help="HDR master (or the proxy, with --preview)")
+    ap.add_argument("--out", required=True,
+                    help="the master: HDR for the clean look, standard range for the cinematic one")
     ap.add_argument("--sdr-out", help="also write a full-size standard-range copy in the same pass")
     ap.add_argument("--preview", action="store_true", help="fast half-size SDR proxy")
     ap.add_argument("--only", help="render a single shot by name (no dissolves)")
     ap.add_argument("--no-text", action="store_true")
     args = ap.parse_args()
 
+    set_look(args.look)
     cut = CUTS[args.cut]
-    shots, total = timeline(cut)
+    shots, total, timing = timeline(cut)
     text = None if args.no_text else TextLayers(cut["text"])
     if args.only:
         shots = [s for s in shots if s["name"] == args.only]
@@ -488,10 +562,15 @@ def main():
     first, last = (shots[0]["t0"], shots[-1]["t1"]) if args.only else (0, total)
     music = None if args.only else args.music
     # (encoder, level of white type): the standard-range copy gets brighter type than the HDR master
-    outputs = [(encoder(args.out, music, "preview"), SDR_TEXT_WHITE)] if args.preview else \
-              [(encoder(args.out, music, "hdr"), TEXT_WHITE)]
-    if args.sdr_out and not args.preview:
-        outputs.append((encoder(args.sdr_out, music, "sdr"), SDR_TEXT_WHITE))
+    if args.preview:
+        outputs = [(encoder(args.out, music, "preview"), SDR_TEXT_WHITE)]
+    elif args.look == "cinematic":  # a standard-range master; there is no HDR version of this look
+        outputs = [(encoder(args.out, music, "sdr"), SDR_TEXT_WHITE)]
+    else:
+        outputs = [(encoder(args.out, music, "hdr"), TEXT_WHITE)]
+        if args.sdr_out:
+            outputs.append((encoder(args.sdr_out, music, "sdr"), SDR_TEXT_WHITE))
+    rng = np.random.default_rng(1)
 
     live = []  # (shot, generator) currently on screen, oldest first
     pending = list(shots)
@@ -506,10 +585,12 @@ def main():
             if frame is None:
                 frame = f
             else:  # the newer shot dissolves in over the older one
-                w = smooth((k - shot["t0"] + 1) / (cut["dissolve"] + 1))
+                w = smooth((k - shot["t0"] + 1) / (timing["dissolve"] + 1))
                 frame = frame + (f - frame) * w
         live = [(s, g) for s, g in live if k + 1 < s["t1"]]
-        fade = 1.0 if args.only else smooth((k + 1) / cut["fade_in"]) * smooth((total - k) / cut["fade_out"])
+        if GRAIN:
+            frame = add_grain(frame, rng)
+        fade = 1.0 if args.only else smooth((k + 1) / timing["fade_in"]) * smooth((total - k) / timing["fade_out"])
         for i, (enc, white) in enumerate(outputs):
             out = frame if i == len(outputs) - 1 else frame.copy()
             if text is not None:
@@ -521,8 +602,10 @@ def main():
         enc.stdin.close()
         if enc.wait() != 0:
             sys.exit("encoder failed")
-    print(f"wrote {args.out}  ({args.cut}, {(last - first) / FPS:.1f}s)")
+    print(f"wrote {args.out}  ({args.cut}, {args.look}, {(last - first) / FPS:.1f}s at {FPS} fps)")
 
+
+set_look("clean")
 
 if __name__ == "__main__":
     main()

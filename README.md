@@ -39,6 +39,19 @@ of Tsūten-kyō. Each temple's name stays up through both of its scenes.
 pull would flash by, so it goes straight from the gate to the wide view,
 already in focus.
 
+Each cut can be rendered in two looks (`--look`):
+
+- `clean` (the default): the phone's own picture, HDR at 30 fps, plus a
+  standard-range copy.
+- `cinematic`: a standard-range master at 24 fps. Every source frame is kept
+  and shown at 24 fps, which plays the footage at 80 % speed (the usual way to
+  conform 30p material, so nothing is interpolated or dropped). Camera moves
+  get the blur of a 180-degree shutter, and the picture gets a film grade (a
+  soft toe and shoulder, cool shadows against warm highlights, slightly calmer
+  colour), a stronger glow and vignette, and fine grain. Cut points and music
+  stay where they are in seconds; each shot simply covers a little less of its
+  clip and ends on the same moment.
+
 Craft notes:
 
 - The phone records 10-bit HLG HDR and the reel stays in it end to end (HEVC
@@ -88,7 +101,8 @@ python3 reel/build.py --cut $cut --clips <original clips> --music work/music/mom
 python3 reel/cover.py --clips <original clips> --out output/cover.jpg
 ```
 
-`--sdr-out` writes the standard-range copy in the same pass. `build.py
+`--sdr-out` writes the standard-range copy in the same pass; with `--look
+cinematic`, `--out` is itself the standard-range master. `build.py
 --preview` renders a half-size standard-range proxy; `--only <shot>` renders
 one shot; omitting `--music` writes a silent master. The shot lists,
 dissolve points and title timings are the `CUTS` table at the top of
