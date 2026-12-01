@@ -18,7 +18,7 @@ same order in every cut; five cuts are defined in `reel/build.py`:
 | `serene20` | 20 s | The same shape, six shots of 3–4 s |
 | `scenes30` | 30 s | Up to two scenes per temple, nine shots of about 3 s |
 | `scenes20` | 20 s | The same nine scenes at 2 s each, with 0.4 s dissolves |
-| `scenes16` | 16 s | Eight scenes of 2 s, made to loop: two each for Eikando (pond, maple before the roof) and Rurikoin (gold window, koi pond), the wide view alone at Tofuku-ji |
+| `scenes16` | 16 s | Eight scenes of 1.5–2.5 s, phrased by temple and made to loop: two each for Eikando (pond, maple before the roof) and Rurikoin (gold window, koi pond), the wide view alone at Tofuku-ji |
 
 `serene30`, shot by shot:
 
@@ -65,6 +65,15 @@ already up and the first note on the first frame, and it holds Kinkaku-ji,
 bright, to the last frame. There is no fade at either end. The title stays
 until the Daigo-ji name replaces it, and the captions are sized like ones made
 in the Instagram editor (the temple name is about half the frame wide).
+
+It is phrased by temple rather than by shot, so that it does not tick like a
+slideshow. Shot lengths run from 1.5 to 2.5 s, longest on the Daigo-ji hall,
+the gold window and Kinkaku-ji. A temple's second scene comes in on a soft cut
+(a sixth of a second); a new temple arrives on a half-second dissolve, and
+Kinkaku-ji on a slower one. The drift on the still shots alternates between
+moving in and easing out. In the score the harmony arrives with each temple,
+and inside Eikando and Rurikoin it moves half a second after or before the
+picture cuts, never on it; the piano takes a breath before each new chord.
 
 Craft notes:
 

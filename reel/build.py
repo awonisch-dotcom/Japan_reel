@@ -150,32 +150,34 @@ CUTS = {
             place(5, "Kinkaku-ji", "金閣寺", 17.05, 99.0, 0.3),
         ],
     ),
-    # 16 seconds, eight scenes of two seconds, made to loop: it opens at full brightness with the
-    # title up and holds Kinkaku-ji to the last frame.  The title stays until the Daigo-ji name
-    # replaces it.  Eikando has the pond and the maple before the roof, Rurikoin the gold window
-    # and the koi pond, Tofuku-ji the wide view.  `sat` trims each clip's colour so the reds and
-    # greens sit at the same strength from shot to shot, `red_hue` turns a clip's maples a few
-    # degrees to match the others, and `exposure` lifts the one clip that was shot darker.
+    # 16 seconds, eight scenes, made to loop: it opens at full brightness with the title up and
+    # holds Kinkaku-ji to the last frame.  It is phrased by temple, not by shot, so that it does
+    # not tick like a slideshow: shot lengths run from 1.5 to 2.5 s, a temple's second scene
+    # comes in on a soft cut (`mix=5`, a sixth of a second) while a new temple arrives on a slow
+    # dissolve, and the drift on the still shots changes direction.  `sat` trims each clip's
+    # colour so the reds and greens sit at the same strength from shot to shot, `red_hue` turns
+    # a clip's maples a few degrees to match the others, and `exposure` lifts the one clip that
+    # was shot darker.
     "scenes16": dict(
-        end=16.0, dissolve=12, fade_in=0, fade_out=0,
+        end=16.0, dissolve=15, fade_in=0, fade_out=0,
         shots=[
             dict(POND, name="pond", at=0.0, start=4.90, sat=0.80, red_hue=3.0),
-            dict(DAIGO_FRONT, name="daigo", at=2.0, start=6.20, zoom=(1.00, 1.015), focus=(0.50, 0.30), sat=0.95),
-            dict(EIKAN_RAIN, name="eikan_rain", at=4.0, start=1.20, zoom=(1.00, 1.02), sat=0.95),
-            dict(EIKAN_ROOF, name="eikan_roof", at=6.0, start=1.00, zoom=(1.00, 1.02), sat=0.80, red_hue=1.0,
-                 exposure=1.2),
-            dict(RURI, name="ruri_gold", at=8.0, start=0.10, sat=0.90),
-            dict(RURI_KOI, name="ruri_koi", at=10.0, start=1.00, zoom=(1.00, 1.02), sat=0.92),
-            dict(TOFUKU, name="tofuku", at=12.0, start=4.30, slow=(0, 3), sat=0.82, red_hue=2.5),
-            dict(KINKAKU, name="kinkaku", at=14.0, start=1.00, zoom=(1.00, 1.02), sat=0.95),
+            dict(DAIGO_FRONT, name="daigo", at=2.0, start=5.57, zoom=(1.00, 1.015), focus=(0.50, 0.30), sat=0.95),
+            dict(EIKAN_RAIN, name="eikan_rain", at=4.5, start=1.20, zoom=(1.00, 1.02), sat=0.95),
+            dict(EIKAN_ROOF, name="eikan_roof", at=6.25, start=1.00, zoom=(1.035, 1.00), sat=0.80, red_hue=1.0,
+                 exposure=1.2, mix=5),
+            dict(RURI, name="ruri_gold", at=7.75, start=0.10, sat=0.90),
+            dict(RURI_KOI, name="ruri_koi", at=10.0, start=1.00, zoom=(1.00, 1.035), sat=0.92, mix=5),
+            dict(TOFUKU, name="tofuku", at=11.5, start=4.30, slow=(0, 3), sat=0.82, red_hue=2.5),
+            dict(KINKAKU, name="kinkaku", at=13.5, start=0.80, zoom=(1.00, 1.03), sat=0.95, mix=21),
         ],
         text=[
             ("title", None, -0.5, 2.0, 0.4, 0.25),  # up on the first frame, until the first name comes
-            place(1, "Daigo-ji", "醍醐寺", 2.0, 4.0, 0.18, 0.18),
-            place(2, "Eikando", "永観堂", 4.0, 8.0, 0.18, 0.18),
-            place(3, "Rurikoin", "瑠璃光院", 8.0, 12.0, 0.18, 0.18),
-            place(4, "Tofuku-ji", "東福寺", 12.0, 14.0, 0.18, 0.18),
-            place(5, "Kinkaku-ji", "金閣寺", 14.0, 99.0, 0.18),
+            place(1, "Daigo-ji", "醍醐寺", 2.0, 4.5, 0.18, 0.18),
+            place(2, "Eikando", "永観堂", 4.5, 7.75, 0.18, 0.18),
+            place(3, "Rurikoin", "瑠璃光院", 7.75, 11.5, 0.18, 0.18),
+            place(4, "Tofuku-ji", "東福寺", 11.5, 13.5, 0.18, 0.18),
+            place(5, "Kinkaku-ji", "金閣寺", 13.5, 99.0, 0.18),
         ],
     ),
 }
@@ -235,23 +237,26 @@ def set_look(name):
 def timeline(cut):
     """Frame ranges of a cut at the output frame rate.
 
-    Each shot runs half a dissolve past its boundaries.  Returns the shots, the total frame
-    count and the dissolve and fade lengths in output frames.
+    A shot dissolves in over its own `mix` (the cut's `dissolve` unless the shot says
+    otherwise) and runs half of that before its boundary and half of the next shot's after.
+    Returns the shots, the total frame count and the fade lengths in output frames.
     """
     def span(fps):
         total = int(round(cut["end"] * fps))
-        half = max(1, int(round(cut["dissolve"] * fps / SRC_FPS / 2)))
+        halves = [max(1, int(round(s.get("mix", cut["dissolve"]) * fps / SRC_FPS / 2))) for s in cut["shots"]]
         out = []
         for i, shot in enumerate(cut["shots"]):
-            nxt = cut["shots"][i + 1]["at"] if i + 1 < len(cut["shots"]) else cut["end"]
-            out.append((max(0, int(round(shot["at"] * fps)) - half), min(total, int(round(nxt * fps)) + half)))
-        return out, total, half
+            last = i + 1 == len(cut["shots"])
+            nxt = cut["end"] if last else cut["shots"][i + 1]["at"]
+            out.append((max(0, int(round(shot["at"] * fps)) - (halves[i] if i else 0)),
+                        min(total, int(round(nxt * fps)) + (0 if last else halves[i + 1]))))
+        return out, total, halves
 
-    spans, total, half = span(FPS)
+    spans, total, halves = span(FPS)
     native, _, _ = span(SRC_FPS)
     shots = []
-    for shot, (t0, t1), (s0, s1) in zip(cut["shots"], spans, native):
-        shot = dict(shot, t0=t0, t1=t1, frames=t1 - t0)
+    for shot, (t0, t1), (s0, s1), half in zip(cut["shots"], spans, native, halves):
+        shot = dict(shot, t0=t0, t1=t1, frames=t1 - t0, mix=2 * half)
         if FPS != SRC_FPS:
             # Conformed footage plays slower, so a shot uses less of its clip.  Keep the moment
             # the shot was built around: where a move comes to rest, or where the focus lands.
@@ -263,7 +268,7 @@ def timeline(cut):
                 shot["start"] += ((s1 - s0) - shot["frames"]) / SRC_FPS
         shots.append(shot)
     scale = FPS / SRC_FPS
-    timing = dict(dissolve=2 * half, fade_in=max(1, int(round(cut["fade_in"] * scale))),
+    timing = dict(fade_in=max(1, int(round(cut["fade_in"] * scale))),
                   fade_out=max(1, int(round(cut["fade_out"] * scale))))
     return shots, total, timing
 
@@ -665,7 +670,7 @@ def main():
             if frame is None:
                 frame = f
             else:  # the newer shot dissolves in over the older one
-                w = smooth((k - shot["t0"] + 1) / (timing["dissolve"] + 1))
+                w = smooth((k - shot["t0"] + 1) / (shot["mix"] + 1))
                 frame = frame + (f - frame) * w
         live = [(s, g) for s, g in live if k + 1 < s["t1"]]
         if GRAIN:

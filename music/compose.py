@@ -13,7 +13,7 @@ dissolves, so each cut of the reel has its own variant of the piece:
   serene20   the same shape in 20 s
   scenes30   up to two scenes per temple, 30 s, one chord per scene
   scenes20   the same nine scenes in 20 s
-  scenes16   eight scenes in 16 s, made to loop: it sounds from the first frame
+  scenes16   eight scenes in 16 s, phrased by temple and made to loop
 
 All three share the outline  IV - I - vi - ... - IV - V - (ii) - IV/V - I:
 a distant bell and the koto rising with the camera over the pond, the theme at
@@ -184,34 +184,38 @@ VARIANTS = {
         pad_expr=[(0.0, 24), (2.5, 96), (9.0, 104), (13.0, 116), (14.5, 100), (17.0, 124), (18.5, 118), (20.5, 80)],
     ),
     # Made to loop: the koto, the bell and a rolled chord all sound on the first frame, and the
-    # last chord is still ringing when the picture ends.  Eight scenes of two seconds, one chord
-    # each (two under Tofuku-ji, to turn for home).
+    # last chord is still ringing when the picture ends.  Phrased by temple, not by shot: the
+    # harmony arrives with each temple, and inside Eikando and Rurikoin it moves half a second
+    # after or before the picture cuts (6.25 and 10.0), never on it, so the music does not tick
+    # with the pictures.  The piano takes a breath before each new chord.
     "scenes16": dict(
-        length=16.0, fade_out=0.45, bell_vel=(76, 66), pad_open=78,
-        sections=[(0.0, "Bbmaj9"), (2.0, "F"), (4.0, "Dm7"), (6.0, "Am7"), (8.0, "Bbmaj7"), (10.0, "C69"),
-                  (12.0, "Gm9"), (13.0, "Csus"), (14.0, "Fhome")],
+        length=16.0, fade_out=0.45, bell_vel=(76, 66), pad_open=78, breath=0.3,
+        sections=[(0.0, "Bbmaj9"), (2.0, "F"), (4.5, "Dm7"), (6.75, "Am7"), (7.75, "Bbmaj7"), (9.5, "C69"),
+                  (11.5, "Gm9"), (12.75, "Csus"), (13.5, "Fhome")],
         koto=[
             (0.0, "A4", 0.5, 80), (0.5, "C5", 0.5, 70), (1.0, "D5", 1.0, 76),
-            (2.0, "F5", 1.0, 84), (3.0, "D5", 0.5, 66), (3.5, "C5", 0.5, 70),
-            (5.5, "F5", 0.5, 56),
-            (6.5, "G5", 0.75, 58),
-            (8.0, "D5", 0.5, 74), (8.5, "F5", 0.5, 78), (9.0, "A5", 1.0, 84),
-            (10.0, "G5", 1.0, 80), (11.0, "E5", 0.5, 68), (11.5, "D5", 0.5, 68),
-            (12.5, "Bb4", 0.5, 60),
-            (13.0, "D5", 0.3, 72), (13.33, "F5", 0.3, 76), (13.67, "G5", 0.3, 80),
-            (14.0, "A5", 1.0, 88), (15.0, "F5", 1.0, 78),
+            (2.0, "F5", 1.0, 84), (3.0, "D5", 0.5, 66), (3.5, "C5", 0.5, 70), (4.0, "A4", 0.5, 64),
+            (5.25, "F5", 0.5, 56),
+            (7.25, "G5", 0.5, 60),
+            (7.75, "D5", 0.5, 74), (8.25, "F5", 0.5, 78), (8.75, "A5", 0.75, 84),
+            (9.5, "G5", 1.0, 80), (10.5, "E5", 0.5, 68), (11.0, "D5", 0.5, 68),
+            (12.0, "Bb4", 0.5, 60),
+            (12.75, "D5", 0.22, 72), (13.0, "F5", 0.22, 76), (13.25, "G5", 0.22, 80),
+            (13.5, "A5", 1.0, 88), (14.5, "F5", 1.5, 78),
         ],
-        shaku=[(4.0, "A4", 1.0, 70), (5.0, "D5", 0.95, 76), (6.0, "E5", 1.0, 72), (7.0, "C5", 0.9, 66),
-               (12.0, "D5", 0.95, 72),
-               (14.1, "C5", 1.15, 66), (15.3, "A4", 0.7, 60)],
-        shaku_expr=[[(4.0, 70), (5.0, 110), (6.0, 96), (6.6, 112), (7.9, 56)],
-                    [(12.0, 70), (12.5, 110), (12.95, 50)],
-                    [(14.1, 70), (14.8, 104), (16.5, 70)]],
-        arrivals=[(0.0, ["Bb2", "F3", "D4", "A4"]), (2.0, ["F3", "C4", "A4"]), (8.0, ["Bb2", "F3", "D4"]),
-                  (14.0, ["F2", "C3", "A3", "F4"])],
-        roll_at=14.8, bells=[0.0, 14.0],
-        celesta=[(9.0, "A6", 40), (10.0, "G6", 36), (14.0, "A6", 46), (15.0, "F6", 44)],
-        pad_expr=[(0.0, 78), (2.0, 96), (8.0, 104), (12.0, 114), (13.0, 104), (14.0, 124), (15.0, 120), (16.5, 112)],
+        # the shakuhachi carries one line through each two-scene temple, across the cut
+        shaku=[(4.5, "A4", 1.25, 70), (5.75, "D5", 1.0, 76), (6.75, "E5", 0.95, 72),
+               (11.5, "D5", 1.2, 72),
+               (13.6, "C5", 1.3, 66), (15.0, "A4", 1.0, 60)],
+        shaku_expr=[[(4.5, 70), (5.6, 104), (6.3, 112), (6.9, 100), (7.7, 56)],
+                    [(11.5, 70), (12.1, 110), (12.7, 50)],
+                    [(13.6, 70), (14.4, 104), (16.5, 70)]],
+        arrivals=[(0.0, ["Bb2", "F3", "D4", "A4"]), (2.0, ["F3", "C4", "A4"]), (4.5, ["D3", "A3", "F4"]),
+                  (7.75, ["Bb2", "F3", "D4"]), (11.5, ["G2", "D3", "Bb3"]), (13.5, ["F2", "C3", "A3", "F4"])],
+        roll_at=14.6, bells=[0.0, 13.5],
+        celesta=[(8.75, "A6", 40), (9.5, "G6", 36), (13.5, "A6", 46), (14.5, "F6", 44)],
+        pad_expr=[(0.0, 78), (2.0, 96), (7.75, 104), (11.5, 114), (12.75, 104), (13.5, 124), (14.5, 120),
+                  (16.5, 112)],
     ),
 }
 
@@ -269,7 +273,7 @@ def build(variant):
         cc(PIANO, 64, 127, t0 + 0.04)
         for i, p in enumerate(figure):
             t = t0 + i * 0.5
-            if t >= t1 - (0.3 if last else 0.05):
+            if t >= t1 - (0.3 if last else v.get("breath", 0.05)):
                 break
             dur = 1.6 if last else min(1.6, t1 - t + 0.3)  # let go as the harmony moves on
             note(PIANO, p, t, dur, (50 if i == 0 else 40) - (6 if last and i > 6 else 0))
