@@ -1,63 +1,67 @@
-# Kyoto in autumn — reel
+# Kyoto in autumn — five temples
 
-A 43-second vertical reel (1080×1920, 30 fps) cut from phone footage of Kyoto's
+A 40-second vertical reel (1080×1920, 30 fps) cut from phone footage of Kyoto's
 autumn colours, with an original soundtrack. This repository holds the edit as
 code: the score, the shot list and the scripts that render both. The footage
 and the rendered video are not stored here.
 
 ## The cut
 
-The edit is locked to the music: 100 BPM, one bar = 2.4 s = 72 frames, and every
-picture cut lands on a bar or half-bar line.
+Nine slow shots joined by soft cross-dissolves, counted through as five
+temples. The edit follows the music: 3/4 at 100 BPM, one bar = 1.8 s = 54
+frames, and every dissolve is centred on a bar line.
 
 | Bars | Time | Picture | Music |
 |---|---|---|---|
-| 1–2 | 0:00 | Maples over a pond strewn with petals, panning to the Benten-dō of Daigo-ji — title | Koto alone, a question left hanging |
-| 3–4 | 0:05 | Daigo-ji: the pond tilts up into the maples, then the hall in sunlight | Theme A: koto, harp, strings |
-| 5–6 | 0:10 | Rurikō-in: one continuous pan across the mirror table | |
-| 7–8 | 0:14 | Moss garden with stone lantern, koi pond | Theme B: shakuhachi and taiko join |
-| 9–10 | 0:19 | Eikan-dō: pond in the rain, pan through the red maples | |
-| 11 | 0:24 | Two quick cuts — bridge, maple over the temple roof | Rising run, taiko roll, cymbal swell |
-| 12–13 | 0:26 | Kinkaku-ji, slow push-in, arriving on a bloom of light | Climax, full ensemble |
-| 14–15 | 0:31 | Tōfuku-ji: maple leaves close up, the focus landing on Tsūten-kyō, then the gate of Myōan-ji | |
-| 16–18 | 0:36 | Mt. Fuji from the Shinkansen — end card, fade out | Koto answers the opening question |
+| 1–3 | 0:00 | The pond below the waterfall at Daigo-ji; the camera rises toward the maples and slows to rest — title | Koto alone, a question left hanging |
+| 4–5 | 0:05 | **1/5 Daigo-ji** — the Benten-dō mirrored in its pond | The theme begins: koto over harp and strings |
+| 6–7 | 0:09 | **2/5 Rurikō-in** — the view settles on the golden maple above the mirror table | |
+| 8–9 | 0:13 | The koi pond in the moss garden | |
+| 10–11 | 0:16 | **3/5 Eikan-dō** — the pond and its stone bridge | |
+| 12–13 | 0:20 | Maples over the hall roof | The quietest phrase |
+| 14–15 | 0:23 | **4/5 Tōfuku-ji** — Tsūten-kyō above a sea of maples | |
+| 16–17 | 0:27 | The gate of Myōan-ji | A slow swell |
+| 18–22 | 0:31 | **5/5 Kinkaku-ji**, held to the end: its title, the pavilion on its own, the thank-you card, fade out | Arrival; the koto answers the opening question |
 
 Craft notes:
 
 - The phone records 10-bit HLG HDR. `reel/prepare_clips.sh` tone-maps it to
   BT.709 with a filmic curve first; decoding it naively gives dull, wrong colours.
-- Pans run at 2×. The camera move is measured frame by frame and each kept
-  frame gets motion blur of matching length and direction, so the faster pans
-  read as smooth rather than stuttering or ghosting.
-- Locked-off shots get a slow push-in. Shots where the camera's auto-exposure
-  was still settling are levelled frame by frame with a power curve, so a
-  bright sky stays white instead of turning grey.
-- The Tōfuku-ji view runs at half speed: the clip is only long enough to hold
-  the bridge in focus for a second, and the camera is still enough to allow it.
-- Backlit maples at Rurikō-in were recorded pink and lilac; the three shots
-  there get a hue correction that pulls them back to the red of the others.
-- In the Mt. Fuji shot, the frames where a trackside mast blacks out the window
-  are rebuilt from their neighbours.
-- Titles stay inside the Instagram Reels safe area (clear of the top bar, the
-  caption area and the right-hand buttons) and inside the centre 4:5 crop of
-  the home feed.
+- Nothing runs faster than real time. Camera moves are slowed instead: the
+  move is measured frame by frame, neighbouring frames are lined up on a
+  smoothed camera path and blended, so a pan becomes a slow glide without the
+  stutter of repeated frames. The fastest move in the cut crosses less than a
+  tenth of the frame per second, and every move slows to rest.
+- The Rurikō-in pan starts on the maple and gathers speed, so it runs
+  backwards: it arrives and settles there instead. Nothing in that picture
+  gives the direction of time away.
+- Still shots get a push-in of about 1 % per second, no more.
+- The Tōfuku-ji clip holds the bridge in focus for only a second, so it runs
+  at a third of the speed on a steadied camera path. Shots where the camera's
+  auto-exposure was still settling are levelled frame by frame with a power
+  curve, so a bright sky stays white instead of turning grey.
+- Backlit maples at Daigo-ji and Rurikō-in were recorded pink; those shots get
+  a hue correction that pulls them back to the red of the others.
+- All lettering sits in one place, low in the frame: inside the Instagram
+  Reels safe area (clear of the caption area and the right-hand buttons) and
+  inside the centre 4:5 crop of the home feed. Each temple's title is up for
+  three seconds; a light shade sits behind lettering only while it is on screen.
 
 ## The music — "Momiji" (紅葉)
 
 An original piece written for this cut in `music/compose.py`: F major / D minor
 around the Japanese "royal road" progression (IV–V–iii–vi), melody on koto,
-with harp, strings, a shakuhachi descant, piano and taiko. The script writes a
-MIDI file; `music/render.sh` renders it with FluidSynth and masters it to
-−14 LUFS, keeping the build from the solo opening to the climax (about 6 dB).
+with harp, strings, a shakuhachi counter-voice and piano. There is no
+percussion. The script writes a MIDI file; `music/render.sh` renders it with
+FluidSynth and masters it to −14 LUFS.
 
 The balance was set by measurement, including a model of a phone speaker, not
-by ear. Three sounds are easy to take out if they do not suit: the cymbal swell
-into bar 12 (the `RISE` note), the tom under the taiko (the `TOM` line in
-`taiko()`) and the wood block in bars 12–15 (the two `RIM` lines).
+by ear.
 
 Because it is original, the track is free of any third-party music rights. To
 use a licensed song from Instagram's library instead, upload the silent master
-and add the song in the app; songs near 100 BPM will keep the cuts on the beat.
+and add the song in the app; with dissolves instead of cuts, almost any quiet
+track will sit well.
 
 ## Rebuilding
 
@@ -76,9 +80,12 @@ python3 reel/cover.py --clips work/sdr --out output/cover.jpg
 omitting `--music` writes a silent master. The shot list, speeds, push-ins and
 title timings are the tables at the top of `reel/build.py`.
 
-Rendered shots are cached in `work/cache` (about 8 GB of raw frames) and
+Rendered shots are cached in `work/cache` (about 7 GB of raw frames) and
 rendered in parallel (`--jobs`), so changing one shot or a title re-renders
 only what changed. The folder can be deleted at any time.
+
+The first cut — 43 seconds, faster, cut on the beat, ending on Mt. Fuji from
+the Shinkansen — is in this repository's history.
 
 ## Credits
 
