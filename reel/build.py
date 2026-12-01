@@ -46,7 +46,10 @@ MIX = 18   # frames of cross-dissolve between shots, centred on the bar line
 SHOTS = [
     # the pond below the waterfall at Daigo-ji: the camera rises toward the maples
     # and slows to rest under the main title
-    dict(name="pond", clip="20261127_135620", bars=3, start=6.30, speed=0.66, sat=0.90, hue_fix=dict()),
+    # (the pink maples are pulled to red without the usual saturation boost, which
+    # would turn them into a flat scarlet)
+    dict(name="pond", clip="20261127_135620", bars=2, start=7.10, speed=0.66, sat=0.82,
+         hue_fix=dict(sat=1.0, strength=0.75)),
     # 1/5  Daigo-ji: the Benten-dō mirrored in its pond
     dict(name="benten", clip="20261127_142737", bars=2, start=6.80, speed=0.6,
          zoom=(1.00, 1.03), focus=(0.50, 0.30), label=(1, "醍醐寺", "Daigo-ji")),
@@ -54,32 +57,32 @@ SHOTS = [
     # The pan in the clip starts on the maple and gathers speed; played backwards it
     # arrives and settles there.  (Enlarged a little toward the top left: something
     # white pokes into the lower right corner of the clip.)
-    dict(name="ruri", clip="20261128_092625", bars=2, start=0.20, speed=0.4, reverse=True, sat=0.90, hue_fix=dict(),
+    dict(name="ruri", clip="20261128_092625", bars=2, start=0.20, speed=0.33, reverse=True, sat=0.90, hue_fix=dict(),
          zoom=(1.06, 1.06), focus=(0.25, 0.22), label=(2, "瑠璃光院", "Rurikō-in")),
     dict(name="koi", clip="20261128_094258", bars=2, start=0.60, speed=1,
          zoom=(1.00, 1.035), focus=(0.50, 0.66), hue_fix=dict()),
     # 3/5  Eikan-dō: the pond with its stone bridge, then maples over the hall roof
     dict(name="eikan_pond", clip="20261128_112904", bars=2, start=0.50, speed=1,
          zoom=(1.00, 1.035), focus=(0.62, 0.36), label=(3, "永観堂", "Eikan-dō")),
-    dict(name="eikan_roof", clip="20261128_120249", bars=2, start=0.40, speed=0.8,
+    dict(name="eikan_roof", clip="20261128_120249", bars=2, start=0.40, speed=0.8, gain=1.15,
          zoom=(1.00, 1.035), focus=(0.62, 0.22)),
     # 4/5  Tōfuku-ji: the focus settles on Tsūten-kyō (the clip holds it for one
     # second, so it runs at a third of the speed), then the gate of Myōan-ji
     dict(name="tofuku", clip="20261129_115701", bars=2, start=4.10, speed=0.3, stab=5,
-         zoom=(1.00, 1.03), focus=(0.50, 0.33), hold_exposure=1.29, label=(4, "東福寺", "Tōfuku-ji")),
+         zoom=(1.00, 1.03), focus=(0.50, 0.33), hold_exposure=1.12, sat=1.06, label=(4, "東福寺", "Tōfuku-ji")),
     dict(name="gate", clip="20261129_114532", bars=2, start=0.60, speed=1,
          zoom=(1.00, 1.035), focus=(0.50, 0.42)),
     # 5/5  Kinkaku-ji, held to the end: its title, the pavilion on its own, then the
     # thank-you card (the push-in is centred on the tip of the reflection, so that
     # stays clear of the lettering)
-    dict(name="kinkaku", clip="20261128_153619", bars=5, start=0.30, speed=0.55,
+    dict(name="kinkaku", clip="20261128_153619", bars=5, start=0.30, speed=0.5,
          zoom=(1.00, 1.05), focus=(0.52, 0.65), hold_exposure=1.02, label=(5, "金閣寺", "Kinkaku-ji"), label_y=1385),
 ]
 for _i, _s in enumerate(SHOTS):  # the dissolves are centred on the bar lines
     _s["frames"] = _s["bars"] * BAR - (MIX // 2 if _i == 0 else 0) + (MIX // 2 if _i == len(SHOTS) - 1 else 0)
 TOTAL = sum(s["frames"] for s in SHOTS)
 
-TITLE_OUT = 4.2     # the main title is up from the first frame
+TITLE_OUT = 2.9     # the main title is up from the first frame
 LABEL_IN = 0.15     # seconds after the bar line, as the dissolve clears
 LABEL_LEN = 3.0     # gone before the next dissolve starts
 END_IN = 5.0        # seconds after the last shot's bar line: the thank-you card

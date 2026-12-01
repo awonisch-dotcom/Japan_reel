@@ -2,7 +2,7 @@
 """Original score for the Kyoto reel: "Momiji" (紅葉).
 
 Writes a General-MIDI file that is rendered with FluidSynth + FluidR3_GM.
-100 BPM, 3/4, F major / D minor, 22 bars = 39.6 s.  One beat = 0.6 s = 18
+100 BPM, 3/4, F major / D minor, 21 bars = 37.8 s.  One beat = 0.6 s = 18
 video frames at 30 fps, one bar = 1.8 s = 54 frames.  The picture is nine slow
 shots joined by 0.6 s cross-dissolves centred on bar lines, so every change of
 harmony falls in the middle of a dissolve.
@@ -11,14 +11,14 @@ There is no percussion and the melody has nothing faster than an eighth note:
 the piece moves by harmony, register and one swell of the sustained instruments.
 
   bars   section   harmony         picture                  who plays
-  1-3    question  Dm Dm | Csus    title                    koto almost alone over a soft pad
-  4-11   A         Bb C Am Dm7     Daigo-ji, Ruriko-in      + harp, strings, piano, bass; the
-                   (2 bars each)   (table, koi), Eikan-do   shakuhachi answers in bars 10-11
-  12-13  still     Bb              maple over the roof      koto, harp and pad only
-  14-15  open      C               Tofuku-ji                strings return, the tune reaches higher
-  16-17  climb     Csus | C        the gate                 swell: strings, pad, shakuhachi
-  18-19  arrival   F               Kinkaku-ji               the fullest bars, strings sing the tune
-  20-22  answer    Csus | F  F     the pavilion alone, then the opening figure again, now resolved;
+  1-2    question  Dm | Csus       title                    koto almost alone over a soft pad
+  3-10   A         Bb C Am Dm7     Daigo-ji, Ruriko-in      + harp, strings, piano, bass; the
+                   (2 bars each)   (table, koi), Eikan-do   shakuhachi answers in bars 9-10
+  11-12  still     Bb              maple over the roof      koto, harp and pad only
+  13-14  open      C               Tofuku-ji                strings return, the tune reaches higher
+  15-16  climb     Csus | C        the gate                 swell: strings, pad, shakuhachi
+  17-18  arrival   F               Kinkaku-ji               the fullest bars, strings sing the tune
+  19-21  answer    Csus | F  F     the pavilion alone, then the opening figure again, now resolved;
                                    the thank-you card, fade the last chord rings into the fade
 """
 import random
@@ -30,7 +30,7 @@ BPM = 100
 TPB = 480
 BEATS = 3  # per bar
 BAR = BEATS * TPB
-BARS = 22
+BARS = 21
 random.seed(7)
 
 NOTE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
@@ -122,13 +122,13 @@ CH = {
 # (first bar, bars, chord, section): one row per harmony.  Every picture
 # dissolve is centred on the first bar line of one of these rows.
 FORM = [
-    (1, 2, "Dm", "question"), (3, 1, "Csus", "question"),
-    (4, 2, "Bb", "A"), (6, 2, "C", "A"), (8, 2, "Am", "A"), (10, 2, "Dm7", "A"),
-    (12, 2, "Bb", "still"),
-    (14, 2, "C", "open"),
-    (16, 1, "Csus", "climb"), (17, 1, "C", "climb"),
-    (18, 2, "F", "arrival"),
-    (20, 1, "Csus", "answer"), (21, 2, "Fend", "answer"),
+    (1, 1, "Dm", "question"), (2, 1, "Csus", "question"),
+    (3, 2, "Bb", "A"), (5, 2, "C", "A"), (7, 2, "Am", "A"), (9, 2, "Dm7", "A"),
+    (11, 2, "Bb", "still"),
+    (13, 2, "C", "open"),
+    (15, 1, "Csus", "climb"), (16, 1, "C", "climb"),
+    (17, 2, "F", "arrival"),
+    (19, 1, "Csus", "answer"), (20, 2, "Fend", "answer"),
 ]
 # who plays in which section, and how loud (note velocity, 0 = silent); the
 # strings, shakuhachi and celesta have their own tables below.  In the question
@@ -180,28 +180,28 @@ for bar, bars, name, sec in FORM:
 # (bar, beat, beats, pitches, velocity)
 STRINGS = [
     # theme A: two slow voices that climb one step per picture
-    (4, 1, 6, ["D4", "F4"], 62), (6, 1, 6, ["E4", "G4"], 58),
-    (8, 1, 6, ["E4", "A4"], 58), (10, 1, 6, ["F4", "A4"], 56),
+    (3, 1, 6, ["D4", "F4"], 62), (5, 1, 6, ["E4", "G4"], 58),
+    (7, 1, 6, ["E4", "A4"], 58), (9, 1, 6, ["F4", "A4"], 56),
     # silent under the stillest picture; they return with Tofuku-ji.  G and C
     # are held unbroken through the climb into the arrival, so the swell has no
     # seam; only the lowest voice moves, E-F-E, the suspension and its resolution
-    (14, 1, 6, ["E4"], 58), (16, 1, 3, ["F4"], 54), (17, 1, 3, ["E4"], 54),
-    (14, 1, 12, ["G4"], 56), (14, 1, 12, ["C5"], 52),
-    (18, 1, 6, ["F4", "A4", "C5"], 54),
-    (20, 1, 3, ["F4", "G4", "C5"], 50), (21, 1, 7, ["F4", "A4", "C5"], 50),
+    (13, 1, 6, ["E4"], 58), (15, 1, 3, ["F4"], 54), (16, 1, 3, ["E4"], 54),
+    (13, 1, 12, ["G4"], 56), (13, 1, 12, ["C5"], 52),
+    (17, 1, 6, ["F4", "A4", "C5"], 54),
+    (19, 1, 3, ["F4", "G4", "C5"], 50), (20, 1, 7, ["F4", "A4", "C5"], 50),
 ]
 for bar, beat, beats, pitches, vel in STRINGS:
     for p in pitches:
         note(STR, p, bar, beat, beats - 0.05, vel, human=0)
 # arrival: the tune itself, sustained over the koto's plucks (bar, beat, beats, pitch, velocity)
-for bar, beat, beats, p, vel in [(18, 1, 2, "A5", 60), (18, 3, 1, "C6", 58), (19, 1, 3, "A5", 58)]:
+for bar, beat, beats, p, vel in [(17, 1, 2, "A5", 60), (17, 3, 1, "C6", 58), (18, 1, 3, "A5", 58)]:
     note(SING, p, bar, beat, beats - 0.05, vel, human=0)
 
 # one long arc for the sustained instruments: (bar, beat, CC11).  It stays
-# level until the gate and then rises without a break through bars 16-17: that
+# level until the gate and then rises without a break through bars 15-16: that
 # swell, not an accent, is what carries the piece into the arrival.
-ARC = [(1, 1, 100), (12, 1, 104), (14, 1, 100), (16, 1, 100),
-       (18, 1, 118), (19, 3, 114), (20, 1, 104), (22, 1, 96), (23, 1, 90)]
+ARC = [(1, 1, 100), (11, 1, 104), (13, 1, 100), (15, 1, 100),
+       (17, 1, 118), (18, 3, 114), (19, 1, 104), (21, 1, 96), (22, 1, 90)]
 for ch in (STR, PAD, SING):
     swell(ch, ARC)
 
@@ -236,32 +236,31 @@ for bar, bars, name, sec in FORM:
 MEL = [
     # the question: up through D minor, left hanging on the fifth of Csus
     (1, 1.0, "A4", 0.5, 80), (1, 1.5, "D5", 0.5, 82), (1, 2.0, "F5", 2.0, 88),
-    (2, 1.0, "E5", 1.0, 78), (2, 2.0, "D5", 2.0, 80),
-    (3, 1.0, "C5", 1.5, 82), (3, 2.5, "D5", 0.5, 74), (3, 3.0, "G4", 1.0, 78),
+    (2, 1.0, "C5", 1.5, 82), (2, 2.5, "D5", 0.5, 74), (2, 3.0, "G4", 1.0, 78),
     # theme A
-    (4, 1.0, "F5", 2.0, 88), (4, 3.0, "D5", 1.0, 76),
-    (5, 1.0, "C5", 2.0, 82), (5, 3.0, "D5", 1.0, 78),
-    (6, 1.0, "G5", 2.0, 90), (6, 3.0, "E5", 1.0, 78),
-    (7, 1.0, "C5", 3.0, 80),
-    (8, 1.0, "E5", 2.0, 84), (8, 3.0, "C5", 1.0, 76),
-    (9, 1.0, "A4", 2.0, 80), (9, 3.0, "C5", 1.0, 78),
-    (10, 1.0, "D5", 3.0, 86),   # bar 11 is left to the shakuhachi
+    (3, 1.0, "F5", 2.0, 88), (3, 3.0, "D5", 1.0, 76),
+    (4, 1.0, "C5", 2.0, 82), (4, 3.0, "D5", 1.0, 78),
+    (5, 1.0, "G5", 2.0, 90), (5, 3.0, "E5", 1.0, 78),
+    (6, 1.0, "C5", 3.0, 80),
+    (7, 1.0, "E5", 2.0, 84), (7, 3.0, "C5", 1.0, 76),
+    (8, 1.0, "A4", 2.0, 80), (8, 3.0, "C5", 1.0, 78),
+    (9, 1.0, "D5", 3.0, 86),   # bar 10 is left to the shakuhachi
     # still: theme A again, quieter, and this time it walks on upwards
-    (12, 1.0, "F5", 2.0, 78), (12, 3.0, "D5", 1.0, 70),
-    (13, 1.0, "C5", 1.0, 72), (13, 2.0, "D5", 1.0, 74), (13, 3.0, "F5", 1.0, 78),
+    (11, 1.0, "F5", 2.0, 78), (11, 3.0, "D5", 1.0, 70),
+    (12, 1.0, "C5", 1.0, 72), (12, 2.0, "D5", 1.0, 74), (12, 3.0, "F5", 1.0, 78),
     # open, then the climb: a step higher each bar, F5 -> E5 is the suspension resolving
-    (14, 1.0, "G5", 2.0, 86), (14, 3.0, "A5", 1.0, 84),
-    (15, 1.0, "G5", 2.0, 88), (15, 3.0, "E5", 1.0, 80),
-    (16, 1.0, "D5", 2.0, 86), (16, 3.0, "F5", 1.0, 84),
-    (17, 1.0, "E5", 2.0, 90), (17, 3.0, "G5", 1.0, 90),
+    (13, 1.0, "G5", 2.0, 86), (13, 3.0, "A5", 1.0, 84),
+    (14, 1.0, "G5", 2.0, 88), (14, 3.0, "E5", 1.0, 80),
+    (15, 1.0, "D5", 2.0, 86), (15, 3.0, "F5", 1.0, 84),
+    (16, 1.0, "E5", 2.0, 90), (16, 3.0, "G5", 1.0, 90),
     # arrival: the highest and warmest bar
-    (18, 1.0, "A5", 2.0, 88), (18, 3.0, "C6", 1.0, 84),
-    (19, 1.0, "A5", 3.0, 86),
+    (17, 1.0, "A5", 2.0, 88), (17, 3.0, "C6", 1.0, 84),
+    (18, 1.0, "A5", 3.0, 86),
     # the answer: the opening figure again; this time the harmony lets its F rest
-    (20, 1.0, "A4", 0.5, 72), (20, 1.5, "D5", 0.5, 74), (20, 2.0, "F5", 2.0, 80),
-    (21, 1.0, "F5", 3.0, 76),
-    # bar 22: the tonic once more, low and soft, under the thank-you card
-    (22, 1.0, "F4", 3.0, 64),
+    (19, 1.0, "A4", 0.5, 72), (19, 1.5, "D5", 0.5, 74), (19, 2.0, "F5", 2.0, 80),
+    (20, 1.0, "F5", 3.0, 76),
+    # bar 21: the tonic once more, low and soft, under the thank-you card
+    (21, 1.0, "F4", 3.0, 64),
 ]
 RING = 0.6  # beats a plucked string is left to ring over the next note
 for (bar, beat, p, dur, vel), nxt in zip(MEL, MEL[1:] + [None]):
@@ -271,7 +270,7 @@ for (bar, beat, p, dur, vel), nxt in zip(MEL, MEL[1:] + [None]):
     note(KOTO, p, bar, beat, let_ring(p, bar, beat, dur + ring), vel, human=0)
 # an octave below for warmth in the arrival and under the last melody note
 for bar, beat, p, dur, vel in MEL:
-    if bar in (18, 19, 21):
+    if bar in (17, 18, 20):
         note(KOTO, n(p) - 12, bar, beat, dur + 0.4, vel - 28, human=0)
 
 # ---------------------------------------------------------------- shakuhachi
@@ -279,24 +278,24 @@ for bar, beat, p, dur, vel in MEL:
 # note the melody is sounding.
 SH = [
     # the first breath, in the pause the koto leaves
-    (10, 2.0, "A4", 2.0, 72), (11, 1.0, "C5", 2.0, 74), (11, 3.0, "A4", 0.9, 68),
-    # the climb, in thirds under the koto from bar 17, and the arrival
-    (16, 2.0, "G4", 2.0, 64), (17, 1.0, "C5", 2.0, 66), (17, 3.0, "E5", 1.0, 66),
-    (18, 1.0, "F5", 3.0, 66), (19, 1.0, "C5", 2.5, 64),
+    (9, 2.0, "A4", 2.0, 72), (10, 1.0, "C5", 2.0, 74), (10, 3.0, "A4", 0.9, 68),
+    # the climb, in thirds under the koto from bar 16, and the arrival
+    (15, 2.0, "G4", 2.0, 64), (16, 1.0, "C5", 2.0, 66), (16, 3.0, "E5", 1.0, 66),
+    (17, 1.0, "F5", 3.0, 66), (18, 1.0, "C5", 2.5, 64),
     # the last breath, under the final chord
-    (21, 1.0, "A4", 4.0, 58),
+    (20, 1.0, "A4", 4.0, 58),
 ]
 for bar, beat, p, dur, vel in SH:
     note(SHAKU, p, bar, beat, dur - 0.03, vel, human=0)
 # The patch starts every note with a puff of breath well above its own sustain,
 # so the top of each swell is placed inside the long tone, not on its attack.
-swell(SHAKU, [(10, 2, 84), (11, 1, 94), (11, 2, 106), (11, 3.9, 80)])
-swell(SHAKU, [(16, 2, 84), (18, 1, 96), (18, 2.5, 112), (19, 3.5, 80)])
-swell(SHAKU, [(21, 1, 96), (22, 2, 64)])
+swell(SHAKU, [(9, 2, 84), (10, 1, 94), (10, 2, 106), (10, 3.9, 80)])
+swell(SHAKU, [(15, 2, 84), (17, 1, 96), (17, 2.5, 112), (18, 3.5, 80)])
+swell(SHAKU, [(20, 1, 96), (21, 2, 64)])
 
 # -------------------------------------------- celesta: two soft touches only
-note(CEL, "A6", 18, 1.0, 3.0, 56, human=0)   # a glint on the Golden Pavilion
-note(CEL, "F6", 21, 1.0, 3.0, 52, human=0)   # and on the last chord
+note(CEL, "A6", 17, 1.0, 3.0, 56, human=0)   # a glint on the Golden Pavilion
+note(CEL, "F6", 20, 1.0, 3.0, 52, human=0)   # and on the last chord
 
 # ------------------------------------------------------------------- write
 # A note-off releases every voice on that key, so a string that is plucked

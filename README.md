@@ -1,6 +1,6 @@
 # Kyoto in autumn — five temples
 
-A 40-second vertical reel (1080×1920, 30 fps) cut from phone footage of Kyoto's
+A 38-second vertical reel (1080×1920, 30 fps) cut from phone footage of Kyoto's
 autumn colours, with an original soundtrack. This repository holds the edit as
 code: the score, the shot list and the scripts that render both. The footage
 and the rendered video are not stored here.
@@ -13,15 +13,15 @@ frames, and every dissolve is centred on a bar line.
 
 | Bars | Time | Picture | Music |
 |---|---|---|---|
-| 1–3 | 0:00 | The pond below the waterfall at Daigo-ji; the camera rises toward the maples and slows to rest — title | Koto alone, a question left hanging |
-| 4–5 | 0:05 | **1/5 Daigo-ji** — the Benten-dō mirrored in its pond | The theme begins: koto over harp and strings |
-| 6–7 | 0:09 | **2/5 Rurikō-in** — the view settles on the golden maple above the mirror table | |
-| 8–9 | 0:13 | The koi pond in the moss garden | |
-| 10–11 | 0:16 | **3/5 Eikan-dō** — the pond and its stone bridge | |
-| 12–13 | 0:20 | Maples over the hall roof | The quietest phrase |
-| 14–15 | 0:23 | **4/5 Tōfuku-ji** — Tsūten-kyō above a sea of maples | |
-| 16–17 | 0:27 | The gate of Myōan-ji | A slow swell |
-| 18–22 | 0:31 | **5/5 Kinkaku-ji**, held to the end: its title, the pavilion on its own, the thank-you card, fade out | Arrival; the koto answers the opening question |
+| 1–2 | 0:00 | The pond below the waterfall at Daigo-ji; the camera rises toward the maples and slows to rest — title | Koto alone, a question left hanging |
+| 3–4 | 0:04 | **1/5 Daigo-ji** — the Benten-dō mirrored in its pond | The theme begins: koto over harp and strings |
+| 5–6 | 0:07 | **2/5 Rurikō-in** — the view settles on the golden maple above the mirror table | |
+| 7–8 | 0:11 | The koi pond in the moss garden | |
+| 9–10 | 0:14 | **3/5 Eikan-dō** — the pond and its stone bridge | The shakuhachi answers |
+| 11–12 | 0:18 | Maples over the hall roof | The quietest phrase |
+| 13–14 | 0:22 | **4/5 Tōfuku-ji** — Tsūten-kyō above a sea of maples | |
+| 15–16 | 0:25 | The gate of Myōan-ji | A slow swell |
+| 17–21 | 0:29 | **5/5 Kinkaku-ji**, held to the end: its title, the pavilion on its own, the thank-you card, fade out | Arrival; the koto answers the opening question |
 
 Craft notes:
 
@@ -80,7 +80,7 @@ python3 reel/cover.py --clips work/sdr --out output/cover.jpg
 omitting `--music` writes a silent master. The shot list, speeds, push-ins and
 title timings are the tables at the top of `reel/build.py`.
 
-Rendered shots are cached in `work/cache` (about 7 GB of raw frames) and
+Rendered shots are cached in `work/cache` (about 8 GB of raw frames) and
 rendered in parallel (`--jobs`), so changing one shot or a title re-renders
 only what changed. The folder can be deleted at any time.
 

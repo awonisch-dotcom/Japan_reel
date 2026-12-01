@@ -13,7 +13,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, features
 W, H = 1080, 1920
 FONT_DIR = os.environ.get("REEL_FONTS", os.path.join(os.path.dirname(__file__), "fonts"))
 
-TITLE_CY = 1255   # centre of the main title block (over the pond)
+TITLE_CY = 1272   # centre of the main title block (over the pond)
 LABEL_CY = 1300   # centre of the "n / 5" temple titles
 END_CY = 1402     # centre of the thank-you card
 
