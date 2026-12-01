@@ -219,7 +219,7 @@ CUTS = {
             # second scene, leaving the rest of it clean: after a beat at Eikando, whose first
             # scene is short, and straight away at Rurikoin, where it has been up for 2.5 s.
             place(2, "Eikando", "永観堂", beat(6), beat(10) + 0.50, 0.18, 0.50),
-            place(3, "Rurikoin", "瑠璃光院", beat(12), beat(17) + 0.48, 0.18, 0.40),
+            place(3, "Rurikoin", "瑠璃光院", beat(12), beat(17) + 0.63, 0.18, 0.40),
             place(4, "Tofuku-ji", "東福寺", beat(20), beat(24), 0.18, 0.18),
             place(5, "Kinkaku-ji", "金閣寺", beat(24), 99.0, 0.18),
         ],
