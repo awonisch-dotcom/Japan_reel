@@ -10,7 +10,7 @@ and the rendered videos are not stored here.
 Serene rather than fast: unhurried shots, each played in real time and joined
 by slow dissolves. The picture fades up from black and back down at the end.
 Nothing is sped up and there are no hard cuts. Five temples, numbered, in the
-same order in every cut; six cuts are defined in `reel/build.py`:
+same order in every cut; these cuts are defined in `reel/build.py`:
 
 | Cut | Length | Shape |
 |---|---|---|
@@ -20,6 +20,8 @@ same order in every cut; six cuts are defined in `reel/build.py`:
 | `scenes20` | 20 s | The same nine scenes at 2 s each, with 0.4 s dissolves |
 | `scenes16` | 16 s | Eight scenes of 1.5–2.5 s, phrased by temple and made to loop: two each for Eikando (pond, maple before the roof) and Rurikoin (gold window, koi pond), the wide view alone at Tofuku-ji |
 | `song16` | 16 s | The same eight scenes, re-timed to the beats of the song the reel is posted with |
+| `song16_daigo` | 16 s | `song16` opening on the sunlit side of the Daigo-ji hall instead of the pond |
+| `song16_kinkaku` | 16 s | `song16` opening on Kinkaku-ji, where it also ends, so that it loops without a seam |
 
 `serene30`, shot by shot:
 
@@ -86,6 +88,17 @@ come in on a soft cut one beat after the chord has moved. The title holds
 across the first of these, over the hall, for two beats. Render it without
 `--music` and add the song in the app, starting at the same point of the song;
 the grid is the two constants above the `beat()` helper in `reel/build.py`.
+
+Two variants of `song16` replace the pond, its darkest and least recognisable
+image, as the opening shot; everything from the Daigo-ji hall on is shared.
+`song16_daigo` opens on the sunlit side of the same hall, still panning.
+`song16_kinkaku` is a `loop` cut: its last shot does not stop at the end but
+runs on through the loop point and opens the reel. That shot is rendered once
+(one stabilisation, one exposure, one continuous push-in) and split across the
+two ends of the timeline, so the last frame and the first are consecutive
+frames of the same take. Only the type changes there: the Kinkaku-ji name fades
+in the last fifth of a second, the title in the first, and the dark bands
+behind them cross-fade across the loop point.
 
 Craft notes:
 

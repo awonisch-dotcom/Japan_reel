@@ -18,6 +18,7 @@ Cuts (see CUTS below):
   scenes20   the same nine scenes in 20 s
   scenes16   eight scenes in 16 s, phrased by temple, with the original score
   song16     the same eight scenes re-timed to the beats of the song it is posted with
+  song16_daigo, song16_kinkaku   song16 with a stronger opening shot
 """
 import argparse
 import glob
@@ -225,6 +226,31 @@ CUTS = {
         ],
     ),
 }
+
+
+def _song16(**changes):
+    """song16 with another opening: everything from the Daigo-ji hall on is shared."""
+    base = CUTS["song16"]
+    return dict(base, **changes)
+
+
+# Opens on the sunlit side of the Daigo-ji hall, still panning, in place of the pond: a brighter
+# first image that already shows a temple.  The bass entry then takes it round to the front.
+CUTS["song16_daigo"] = _song16(
+    shots=[dict(DAIGO_SUN, name="daigo_sun", at=0.0, start=2.90, sat=0.92)] + CUTS["song16"]["shots"][1:],
+)
+
+# Opens on Kinkaku-ji, which is also where it ends, so the reel loops without a seam: the last
+# shot runs on through the loop point (one render, one continuous push-in) and only the type
+# changes.  The Kinkaku-ji name fades in the last fifth of a second and the title in the first,
+# set a little lower so that it clears most of the pavilion's reflection.
+CUTS["song16_kinkaku"] = _song16(
+    loop=True, title_cy=1232,
+    shots=CUTS["song16"]["shots"][1:-1] + [
+        dict(KINKAKU, name="kinkaku", at=beat(24), start=0.80, zoom=(1.00, 1.045), sat=0.95, mix=21)],
+    text=[("title", None, 0.0, beat(2) + 0.06, 0.2, 0.22)] + CUTS["song16"]["text"][1:-1] + [
+        place(5, "Kinkaku-ji", "金閣寺", beat(24), 16.0, 0.18, 0.2)],
+)
 PLACES = 5
 
 GLOW_SIGMA = 26     # pixels
@@ -232,6 +258,7 @@ TEXT_WHITE = 0.75      # HLG signal for white type: HDR reference white (BT.2408
 SDR_TEXT_WHITE = 0.92  # in the tone-mapped standard-range copy, where 0.75 would come out grey
 # soft dark band behind the type so it holds against bright scenery: (centre y, sigma, strength)
 SCRIM = {"title": (1185, 220, 0.26), "place": (1316, 145, 0.42)}
+TITLE_CY = 1180        # where the title sits unless a cut moves it (`title_cy`)
 SCRIM_WIDTH = 380      # the gradient is strongest behind the caption and eases to 55 % at the frame edges
 SCRIM_LEAD = 0.2       # the band leads and trails the type by this much, so changeovers cross-fade
 
@@ -284,16 +311,24 @@ def timeline(cut):
     A shot dissolves in over its own `mix` (the cut's `dissolve` unless the shot says
     otherwise) and runs half of that before its boundary and half of the next shot's after.
     Returns the shots, the total frame count and the fade lengths in output frames.
+
+    In a `loop` cut the last shot does not stop at the end: it runs on through the loop point
+    and opens the reel, until the first listed shot dissolves in.  It is rendered once and
+    comes back as two timeline entries that share that render, so the picture is continuous
+    from the last frame to the first.
     """
+    loop = bool(cut.get("loop"))
+
     def span(fps):
         total = int(round(cut["end"] * fps))
         halves = [max(1, int(round(s.get("mix", cut["dissolve"]) * fps / SRC_FPS / 2))) for s in cut["shots"]]
+        opening = int(round(cut["shots"][0]["at"] * fps)) + halves[0] if loop else 0
         out = []
         for i, shot in enumerate(cut["shots"]):
             last = i + 1 == len(cut["shots"])
             nxt = cut["end"] if last else cut["shots"][i + 1]["at"]
-            out.append((max(0, int(round(shot["at"] * fps)) - (halves[i] if i else 0)),
-                        min(total, int(round(nxt * fps)) + (0 if last else halves[i + 1]))))
+            out.append((max(0, int(round(shot["at"] * fps)) - (halves[i] if i or loop else 0)),
+                        total + opening if last else min(total, int(round(nxt * fps)) + halves[i + 1])))
         return out, total, halves
 
     spans, total, halves = span(FPS)
@@ -311,6 +346,12 @@ def timeline(cut):
             else:
                 shot["start"] += ((s1 - s0) - shot["frames"]) / SRC_FPS
         shots.append(shot)
+    if loop:
+        whole = shots[-1]
+        ending = total - whole["t0"]
+        shots[-1] = dict(whole, t1=total, frames=ending, part=(0, ending), render=whole)
+        shots.insert(0, dict(whole, name=whole["name"] + "_open", t0=0, t1=whole["t1"] - total, mix=0,
+                             frames=whole["frames"] - ending, part=(ending, whole["frames"]), render=whole))
     scale = FPS / SRC_FPS
     timing = dict(fade_in=max(1, int(round(cut["fade_in"] * scale))),
                   fade_out=max(1, int(round(cut["fade_out"] * scale))))
@@ -594,17 +635,36 @@ def render_shot(shot, clips_dir):
         yield bloom(f * VIG)
 
 
+def shot_frames(shot, clips_dir, cache):
+    """Frames of one timeline entry.  A shot split across the loop point is rendered once."""
+    if "part" not in shot:
+        yield from render_shot(shot, clips_dir)
+        return
+    whole = shot["render"]
+    if whole["name"] not in cache:
+        cache[whole["name"]] = [(np.clip(f, 0, 1) * 65535 + 0.5).astype(np.uint16)
+                                for f in render_shot(whole, clips_dir)]
+    first, last = shot["part"]
+    for f in cache[whole["name"]][first:last]:
+        yield f.astype(np.float32) / 65535.0
+
+
 def smooth(u):
     u = min(1.0, max(0.0, u))
     return u * u * (3 - 2 * u)
 
 
 class TextLayers:
-    def __init__(self, text, band_gap=0.6):
+    def __init__(self, text, band_gap=0.6, title_cy=None, loop=None):
+        """`loop`: length of a looping reel; the dark bands then cross-fade across the loop point."""
+        self.loop = loop
         self.items = []   # (rgba, box, t0, t1, fade_in, fade_out)
         runs = {}         # kind -> [[t0, t1, fade_in, fade_out]]: one band per run of consecutive labels
         for kind, payload, t0, t1, fi, fo in text:
-            layer = titles.title_card() if kind == "title" else titles.place_label(*payload, total=PLACES)
+            if kind == "title":
+                layer = titles.title_card() if title_cy is None else titles.title_card(cy=title_cy)
+            else:
+                layer = titles.place_label(*payload, total=PLACES)
             arr = np.asarray(layer, np.float32) / 255.0
             ys, xs = np.nonzero(arr[..., 3] > 0)
             self.items.append((arr, (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1), t0, t1, fi, fo))
@@ -619,14 +679,17 @@ class TextLayers:
         across = 0.55 + 0.45 * np.exp(-((x - W / 2) ** 2) / (2 * SCRIM_WIDTH ** 2))
         for kind, spans in runs.items():
             cy, sigma, strength = SCRIM[kind]
+            if kind == "title" and title_cy is not None:
+                cy += title_cy - TITLE_CY
             band = (strength * np.exp(-((y - cy) ** 2) / (2 * sigma ** 2)) * across)[..., None]
             for t0, t1, fi, fo in spans:
                 self.bands.append((band, t0 - SCRIM_LEAD, t1 + SCRIM_LEAD, fi + SCRIM_LEAD, fo + SCRIM_LEAD))
 
     def apply(self, frame, t, white):
         for band, t0, t1, fi, fo in self.bands:
-            if t0 <= t < t1:
-                frame *= 1.0 - band * smooth(min((t - t0) / fi, (t1 - t) / fo))
+            for at in ((t, t - self.loop, t + self.loop) if self.loop else (t,)):
+                if t0 <= at < t1:
+                    frame *= 1.0 - band * smooth(min((at - t0) / fi, (t1 - at) / fo))
         for arr, (y0, y1, x0, x1), t0, t1, fi, fo in self.items:
             if not (t0 <= t < t1):
                 continue
@@ -683,7 +746,8 @@ def main():
     set_look(args.look)
     cut = CUTS[args.cut]
     shots, total, timing = timeline(cut)
-    text = None if args.no_text else TextLayers(cut["text"], cut.get("band_gap", 0.6))
+    text = None if args.no_text else TextLayers(cut["text"], cut.get("band_gap", 0.6), cut.get("title_cy"),
+                                                cut["end"] if cut.get("loop") else None)
     if args.only:
         shots = [s for s in shots if s["name"] == args.only]
         if not shots:
@@ -702,11 +766,12 @@ def main():
     rng = np.random.default_rng(1)
 
     live = []  # (shot, generator) currently on screen, oldest first
+    shared = {}  # renders shared by the two halves of a looped shot
     pending = list(shots)
     for k in range(first, last):
         while pending and pending[0]["t0"] <= k:
             shot = pending.pop(0)
-            live.append((shot, render_shot(shot, args.clips)))
+            live.append((shot, shot_frames(shot, args.clips, shared)))
             print(f"  {k / FPS:5.2f}s  {shot['name']}", flush=True)
         frame = None
         for shot, gen in live:
