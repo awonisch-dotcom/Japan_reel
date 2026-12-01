@@ -14,11 +14,11 @@ same order in every cut; these cuts are defined in `reel/build.py`:
 
 | Cut | Length | Shape |
 |---|---|---|
-| `serene30` | 29.5 s | One scene per temple, 4–5 s each (Rurikoin gets two views of the mirror table) |
+| `serene30` | 29.5 s | One scene per temple, 4–5 s each (Ruriko-in gets two views of the mirror table) |
 | `serene20` | 20 s | The same shape, six shots of 3–4 s |
 | `scenes30` | 30 s | Up to two scenes per temple, nine shots of about 3 s |
 | `scenes20` | 20 s | The same nine scenes at 2 s each, with 0.4 s dissolves |
-| `scenes16` | 16 s | Eight scenes of 1.5–2.5 s, phrased by temple and made to loop: two each for Eikando (pond, maple before the roof) and Rurikoin (gold window, koi pond), the wide view alone at Tofuku-ji |
+| `scenes16` | 16 s | Eight scenes of 1.5–2.5 s, phrased by temple and made to loop: two each for Eikando (pond, maple before the roof) and Ruriko-in (gold window, koi pond), the wide view alone at Tofuku-ji |
 | `song16` | 16 s | The same eight scenes, re-timed to the beats of the song the reel is posted with |
 | `song16_daigo` | 16 s | `song16` opening on the sunlit side of the Daigo-ji hall instead of the pond |
 | `song16_kinkaku` | 16 s | `song16` opening on Kinkaku-ji, where it also ends, so that it loops without a seam |
@@ -30,13 +30,13 @@ same order in every cut; these cuts are defined in `reel/build.py`:
 | 0:00 | A pond at Daigo-ji: the camera tilts up from the reflection to the maples — title | A distant bell; the koto rises with the camera |
 | 0:05 | 1 / 5 Daigo-ji — slow pan across the Benten-dō hall, coming to rest | The theme, plainly |
 | 0:09 | 2 / 5 Eikando — the pond in the rain | Shakuhachi |
-| 0:13 | 3 / 5 Rurikoin — the gold window in the mirror table, dissolving to the pink one | Koto climbs and comes back down |
+| 0:13 | 3 / 5 Ruriko-in — the gold window in the mirror table, dissolving to the pink one | Koto climbs and comes back down |
 | 0:20 | 4 / 5 Tofuku-ji — focus drifts from the leaves to Tsūten-kyō, then time slows | A held breath, then three steps up |
 | 0:24 | 5 / 5 Kinkaku-ji — held to the end, fade to black | Home; the bell again |
 
 `scenes30` adds a second scene where the footage has one: the Benten-dō hall
 from the front at Daigo-ji, the bridge under a clearing sky at Eikando, the koi
-pond at Rurikoin and a sub-temple gate at Tofuku-ji, which leads into the view
+pond at Ruriko-in and a sub-temple gate at Tofuku-ji, which leads into the view
 of Tsūten-kyō. Each temple's name stays up through both of its scenes.
 `scenes20` is the same sequence, tightened: at that pace the Tofuku-ji focus
 pull would flash by, so it goes straight from the gate to the wide view,
@@ -75,7 +75,7 @@ the gold window and Kinkaku-ji. A temple's second scene comes in on a soft cut
 (a sixth of a second); a new temple arrives on a half-second dissolve, and
 Kinkaku-ji on a slower one. The drift on the still shots alternates between
 moving in and easing out. In the score the harmony arrives with each temple,
-and inside Eikando and Rurikoin it moves half a second after or before the
+and inside Eikando and Ruriko-in it moves half a second after or before the
 picture cuts, never on it; the piano takes a breath before each new chord.
 
 `song16` is `scenes16` re-timed to a song chosen in the Instagram editor
@@ -83,8 +83,10 @@ instead of the original score. The song was measured from its bass line: the
 bass enters on a downbeat at 1.29 s, and from there the chords change once a
 bar of 2.07 s (116 bpm). Every transition sits on a beat, within a frame: the
 pond gives way to the Daigo-ji hall as the bass enters, Tofuku-ji and
-Kinkaku-ji arrive on chord changes, Rurikoin on a bar line, and second scenes
-come in on a soft cut one beat after the chord has moved. The title holds
+Kinkaku-ji arrive on chord changes, Ruriko-in on a bar line, and second scenes
+come in on a soft cut: at Eikando one beat after the chord has moved, at
+Ruriko-in on the chord change itself, so the window and the koi pond get a bar
+each. The title holds
 across the first of these, over the hall, for two beats. Render it without
 `--music` and add the song in the app, starting at the same point of the song;
 the grid is the two constants above the `beat()` helper in `reel/build.py`.

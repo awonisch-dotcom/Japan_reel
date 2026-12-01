@@ -73,7 +73,7 @@ def beat(k):
 
 
 CUTS = {
-    # one scene per temple (Rurikoin: two views of the same room)
+    # one scene per temple (Ruriko-in: two views of the same room)
     "serene30": dict(
         end=29.5, dissolve=30, fade_in=40, fade_out=54,
         shots=[
@@ -89,7 +89,7 @@ CUTS = {
             ("title", None, 0.9, 4.7, 0.9, 0.8),
             place(1, "Daigo-ji", "醍醐寺", 5.7, 8.6, 0.7, 0.6),
             place(2, "Eikando", "永観堂", 9.7, 12.6, 0.7, 0.6),
-            place(3, "Rurikoin", "瑠璃光院", 13.7, 19.6, 0.7, 0.6),
+            place(3, "Ruriko-in", "瑠璃光院", 13.7, 19.6, 0.7, 0.6),
             place(4, "Tofuku-ji", "東福寺", 20.7, 24.1, 0.7, 0.6),
             place(5, "Kinkaku-ji", "金閣寺", 25.2, 99.0, 0.8, 0.6),
         ],
@@ -109,7 +109,7 @@ CUTS = {
             ("title", None, 0.7, 3.2, 0.8, 0.7),
             place(1, "Daigo-ji", "醍醐寺", 3.9, 6.3),
             place(2, "Eikando", "永観堂", 6.9, 9.3),
-            place(3, "Rurikoin", "瑠璃光院", 9.9, 12.3),
+            place(3, "Ruriko-in", "瑠璃光院", 9.9, 12.3),
             place(4, "Tofuku-ji", "東福寺", 12.9, 15.8),
             place(5, "Kinkaku-ji", "金閣寺", 16.4, 99.0, 0.7),
         ],
@@ -132,7 +132,7 @@ CUTS = {
             ("title", None, 0.3, 3.2, 0.6, 0.5),
             place(1, "Daigo-ji", "醍醐寺", 3.4, 6.4, 0.45, 0.45),
             place(2, "Eikando", "永観堂", 6.7, 12.3, 0.5, 0.5),
-            place(3, "Rurikoin", "瑠璃光院", 12.7, 18.8, 0.5, 0.5),
+            place(3, "Ruriko-in", "瑠璃光院", 12.7, 18.8, 0.5, 0.5),
             place(4, "Tofuku-ji", "東福寺", 19.2, 25.3, 0.5, 0.5),
             place(5, "Kinkaku-ji", "金閣寺", 25.7, 99.0, 0.6),
         ],
@@ -158,7 +158,7 @@ CUTS = {
             ("title", None, 0.0, 2.3, 0.4, 0.3),
             place(1, "Daigo-ji", "醍醐寺", 2.4, 5.0, 0.3, 0.3),
             place(2, "Eikando", "永観堂", 5.05, 8.95, 0.3, 0.3),
-            place(3, "Rurikoin", "瑠璃光院", 9.05, 12.95, 0.3, 0.3),
+            place(3, "Ruriko-in", "瑠璃光院", 9.05, 12.95, 0.3, 0.3),
             place(4, "Tofuku-ji", "東福寺", 13.05, 16.95, 0.3, 0.3),
             place(5, "Kinkaku-ji", "金閣寺", 17.05, 99.0, 0.3),
         ],
@@ -188,16 +188,17 @@ CUTS = {
             ("title", None, -0.5, 2.0, 0.4, 0.25),  # up on the first frame, until the first name comes
             place(1, "Daigo-ji", "醍醐寺", 2.0, 4.5, 0.18, 0.18),
             place(2, "Eikando", "永観堂", 4.5, 7.75, 0.18, 0.18),
-            place(3, "Rurikoin", "瑠璃光院", 7.75, 11.5, 0.18, 0.18),
+            place(3, "Ruriko-in", "瑠璃光院", 7.75, 11.5, 0.18, 0.18),
             place(4, "Tofuku-ji", "東福寺", 11.5, 13.5, 0.18, 0.18),
             place(5, "Kinkaku-ji", "金閣寺", 13.5, 99.0, 0.18),
         ],
     ),
     # The 16-second cut re-timed to that song.  Every transition sits on a beat, and the strong
     # ones on the song's own events: the pond gives way to the Daigo-ji hall as the bass enters,
-    # Tofuku-ji and Kinkaku-ji arrive on chord changes, Rurikoin on a bar line.  The title holds
+    # Tofuku-ji and Kinkaku-ji arrive on chord changes, Ruriko-in on a bar line.  The title holds
     # across the first of these, over the hall, until the Daigo-ji name replaces it two beats
-    # later.  Second scenes come in on a soft cut one beat after the chord has moved.
+    # later.  Second scenes come in on a soft cut: at Eikando one beat after the chord has moved,
+    # at Ruriko-in on the chord change itself, so the window and the koi pond get a bar each.
     "song16": dict(
         end=16.0, dissolve=15, fade_in=0, fade_out=0,
         band_gap=0.3,  # the dark band behind the type leaves with a name that fades out early
@@ -209,18 +210,18 @@ CUTS = {
             dict(EIKAN_ROOF, name="eikan_roof", at=beat(9), start=1.00, zoom=(1.035, 1.00), sat=0.80,
                  red_hue=1.0, exposure=1.2, mix=5),
             dict(RURI, name="ruri_gold", at=beat(12), start=0.10, sat=0.90),      # bar line
-            dict(RURI_KOI, name="ruri_koi", at=beat(17), start=1.00, zoom=(1.00, 1.035), sat=0.92, mix=5),
+            dict(RURI_KOI, name="ruri_koi", at=beat(16), start=1.00, zoom=(1.00, 1.035), sat=0.92, mix=5),  # F
             dict(TOFUKU, name="tofuku", at=beat(20), start=4.30, slow=(0, 3), sat=0.82, red_hue=2.5),  # G
             dict(KINKAKU, name="kinkaku", at=beat(24), start=0.80, zoom=(1.00, 1.03), sat=0.95, mix=21),  # Am
         ],
         text=[
             ("title", None, -0.5, beat(2) + 0.06, 0.4, 0.22),
             place(1, "Daigo-ji", "醍醐寺", beat(2) - 0.02, beat(6), 0.18, 0.18),
-            # At Eikando and Rurikoin the name carries over the soft cut and fades during the
+            # At Eikando and Ruriko-in the name carries over the soft cut and fades during the
             # second scene, leaving the rest of it clean: after a beat at Eikando, whose first
-            # scene is short, and straight away at Rurikoin, where it has been up for 2.5 s.
+            # scene is short, and almost straight away at Ruriko-in, where it has had a full bar.
             place(2, "Eikando", "永観堂", beat(6), beat(10) + 0.50, 0.18, 0.50),
-            place(3, "Rurikoin", "瑠璃光院", beat(12), beat(17) + 0.63, 0.18, 0.40),
+            place(3, "Ruriko-in", "瑠璃光院", beat(12), beat(16) + 0.63, 0.18, 0.40),
             place(4, "Tofuku-ji", "東福寺", beat(20), beat(24), 0.18, 0.18),
             place(5, "Kinkaku-ji", "金閣寺", beat(24), 99.0, 0.18),
         ],

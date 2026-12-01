@@ -18,7 +18,7 @@ dissolves, so each cut of the reel has its own variant of the piece:
 All three share the outline  IV - I - vi - ... - IV - V - (ii) - IV/V - I:
 a distant bell and the koto rising with the camera over the pond, the theme at
 Daigo-ji, shakuhachi in the rain at Eikando, the koto climbing into the light
-at Rurikoin, a held breath at Tofuku-ji, and home at Kinkaku-ji.
+at Ruriko-in, a held breath at Tofuku-ji, and home at Kinkaku-ji.
 """
 import random
 import sys
@@ -185,7 +185,7 @@ VARIANTS = {
     ),
     # Made to loop: the koto, the bell and a rolled chord all sound on the first frame, and the
     # last chord is still ringing when the picture ends.  Phrased by temple, not by shot: the
-    # harmony arrives with each temple, and inside Eikando and Rurikoin it moves half a second
+    # harmony arrives with each temple, and inside Eikando and Ruriko-in it moves half a second
     # after or before the picture cuts (6.25 and 10.0), never on it, so the music does not tick
     # with the pictures.  The piano takes a breath before each new chord.
     "scenes16": dict(
