@@ -120,20 +120,23 @@ waterfalls under the maples; the Eikando pond and a maple before the temple roof
 Ruriko-in mirror table and the koi; at Tofuku-ji the view of Tsūten-kyō and a
 maple over a sub-temple gate). Kinkaku-ji has one good clip, so it gets one
 shot of a whole bar. The title, "5 Kyoto temples for autumn", holds over the
-pavilion and two teaser shots from Ruriko-in: the red window in the mirror
-table, then the moss garden. The table clip is the only one used twice; it is
-a pan from a gold window to a red one, and the gold end is the temple's own
-shot later on. The red window is enlarged by 1.38, so that shot gets no
-shutter blur and an unsharp mask on its luminance (`sharpen`), limited so the
-dark railing gets no halo.
+pavilion and two teaser shots from Ruriko-in: the red window, then the moss
+garden. The red window comes from a second clip of the room, taken further
+back, so the maples stand over the railing with their reflection in the
+floor, and no clip is used twice. A third of that clip's frame is the dark
+room; the shot is enlarged by 1.45 and placed so that the dark sits in the
+bottom strip that Instagram's caption covers, and it is cut just before the
+pan comes to rest. Being enlarged, it gets no shutter blur and an unsharp
+mask on its luminance (`sharpen`), limited so the dark railing gets no halo.
 
 The phone renders the maples in those two shots pink to lilac: in the red
 window, 13 % of the warm foliage measured in purple and pink hues, against
 under 1 % in the maples of the other temples. `depink` pulls hues between red
 and blue back toward red, keeping luminance and strength of colour, and
-leaves red, blue and the whole yellow and green side alone. The window shot
-also gets more saturation and darker mid-tones, because its reds were paler
-than the rest (saturation 0.49 against 0.65 to 0.69). Like `song16_kinkaku` it opens
+leaves red, blue and the whole yellow and green side alone. The window's reds
+are also paler than the rest, and more colour overall turns that clip's
+greens mint, so `red_sat` strengthens the reds alone, and the mid-tones go
+darker. Like `song16_kinkaku` it opens
 and closes on Kinkaku-ji as one take, and it ends on the bar line where the
 song returns to A minor.
 

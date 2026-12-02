@@ -267,23 +267,25 @@ CUTS["song16_kinkaku"] = _song16(
 # A try-out in the opposite direction: the same song and hard cuts on the beat.  Each temple
 # fills one bar, so it changes with the chord, and gets two shots of two beats (about a second
 # each) from two different clips; Kinkaku-ji has one good clip, so it gets one shot of a whole
-# bar.  The only clip that appears twice is the Ruriko-in mirror table, a pan from a gold window
-# to a red one: the red end is a teaser under the title, the gold end is the temple's own shot.
-# The reel
+# bar.  No clip appears twice.  The reel
 # still opens and closes on Kinkaku-ji as one continuous take, and the title holds over the
 # pavilion and two teaser shots, a bar and the intro.  13.7 s, ending on the bar line where
 # the song returns to A minor.  It also carries more colour than the serene cuts (`vibrance`).
 CUTS["song14_cuts"] = dict(
     end=beat(24), dissolve=0, fade_in=0, fade_out=0, loop=True, band_gap=0.3, vibrance=0.45,
     shots=[
-        # the title bar: two teasers from Ruriko-in.  First the far end of the mirror-table pan,
-        # the red window and its reflection.  The phone renders these maples pink to lilac and
-        # pale, so their hues are pulled back to red (`depink`) and the shot gets more colour and
-        # darker mid-tones, until its reds sit with the maples of the other shots.  It is
-        # enlarged, so it gets no shutter blur and some sharpening.  Then the moss garden, whose
-        # maple has the same cast.
-        dict(RURI, name="tease_red", at=beat(0), start=10.60, zoom=(1.38, 1.38), focus=(0.50, 0.32), sat=1.22,
-             lift=0.83, red_hue=3.0, depink=6.0, shutter=0.0, sharpen=0.8),
+        # the title bar: two teasers from Ruriko-in.  First the red window, from a second clip
+        # of the room taken further back: the maples over the railing and their reflection in
+        # the floor.  A third of that clip's frame is the dark room, so it is enlarged and
+        # placed with the dark at the very bottom, where Instagram's caption sits; the pan is
+        # taken just before it comes to rest.  The phone renders these maples pink to lilac and
+        # pale, so their hues are pulled back to red (`depink`), the reds alone get more colour
+        # (`red_sat`; more colour overall turns this clip's greens mint) and the mid-tones go
+        # darker, until the reds sit with the maples of the other shots.  Enlarged, so no
+        # shutter blur and some sharpening.  Then the moss garden, whose maple has the same cast.
+        dict(clip="20261128_092414", stab=12, name="tease_red", at=beat(0), start=8.70, zoom=(1.45, 1.45),
+             focus=(0.55, 0.554), sat=0.95, lift=0.83, red_hue=3.0, red_sat=1.8, depink=6.0, vibrance=0.10,
+             shutter=0.0, sharpen=0.8),
         dict(clip="20261128_094225", stab=12, name="tease_moss", at=beat(2), start=8.40, sat=1.05, vibrance=0.30,
              depink=3.0),
         # 1 Daigo-ji: the hall across the pond, then the small waterfalls under the maples
@@ -474,7 +476,7 @@ _E1 = np.array([2, -1, -1], np.float32) / np.float32(np.sqrt(6))   # the red dir
 _E2 = np.array([0, 1, -1], np.float32) / np.float32(np.sqrt(2))    # green against blue
 
 
-def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0, vibrance=0.0, depink=1.0):
+def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0, vibrance=0.0, depink=1.0, red_sat=1.0):
     """uint16 HLG frame -> float32 HLG signal, with colour handled in linear light.
 
     `lift` above 1 opens the shadows and mid-tones and leaves the highlights where they are:
@@ -483,7 +485,8 @@ def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0, vibrance=0.0, depin
 
     Saturation scales each pixel's colour about its own luminance.  `red_hue` turns the reds
     only, by that many degrees toward orange (negative: toward crimson), which is how the
-    maples are matched from one clip to the next; luminance is kept.  `fit` then folds what
+    maples are matched from one clip to the next; luminance is kept.  `red_sat` scales the
+    colour of those same reds only, for a clip whose maples are pale while its greens are not.  `fit` then folds what
     is still outside sRGB back inside: the distance to the gamut edge is compressed smoothly
     from the knee on, so strong colours keep their gradations instead of all landing on the edge.
 
@@ -516,16 +519,21 @@ def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0, vibrance=0.0, depin
         mag = np.hypot(a, b)
         c0 = (mag * np.cos(new))[..., None] * _E1 + (mag * np.sin(new))[..., None] * _E2
         chroma = c0 - (c0 @ _LUMA)[..., None]
-    if red_hue:
+    if red_hue or red_sat != 1.0:
         r, g, b = chroma[..., 0], chroma[..., 1], chroma[..., 2]
         # how clearly red leads the other two channels, 0..1
         lead = (r - np.maximum(g, b)) / np.maximum(y[..., 0] + r, 1e-6)
         w = np.clip((lead - 0.08) / 0.30, 0, 1)
-        w = (w * w * (3 - 2 * w) * np.sin(np.radians(red_hue)))[..., None]
-        # small rotation about the grey axis: red -> orange for a positive angle
-        turn = np.stack((b - g, r - b, g - r), axis=-1) * _K
-        chroma = chroma + w * turn
-        chroma -= (chroma @ _LUMA)[..., None]
+        w = w * w * (3 - 2 * w)
+        if red_sat != 1.0:
+            chroma = chroma * (1 + (red_sat - 1) * w)[..., None]
+            r, g, b = chroma[..., 0], chroma[..., 1], chroma[..., 2]
+        if red_hue:
+            w = (w * np.sin(np.radians(red_hue)))[..., None]
+            # small rotation about the grey axis: red -> orange for a positive angle
+            turn = np.stack((b - g, r - b, g - r), axis=-1) * _K
+            chroma = chroma + w * turn
+            chroma -= (chroma @ _LUMA)[..., None]
     if vibrance:
         d = -chroma.min(axis=2, keepdims=True) / np.maximum(y, 1e-6)  # 0 grey .. 1 at the sRGB edge
         chroma *= 1 + vibrance * np.clip(1 - d, 0, 1)
@@ -733,6 +741,7 @@ def render_shot(shot, clips_dir):
     vibrance = shot.get("vibrance", 0.0)
     sharpen = shot.get("sharpen", 0.0)
     depink = shot.get("depink", 1.0)
+    red_sat = shot.get("red_sat", 1.0)
     red_hue = shot.get("red_hue", 0.0) if GAMUT_FIT else 0.0
     for i in range(n):
         f, frames[i] = frames[i], None  # release as we go
@@ -742,8 +751,8 @@ def render_shot(shot, clips_dir):
         if blur[i].max() > 1.25:
             f = cv2.sepFilter2D(f, -1, box_kernel(blur[i, 0]), box_kernel(blur[i, 1]), borderType=cv2.BORDER_REPLICATE)
         f = affine(f, z, focus, tuple(shifts[i]))
-        if grade != 1.0 or lift != 1.0 or vibrance or depink != 1.0 or GAMUT_FIT:
-            f = colour(f, grade, GAMUT_FIT, red_hue, lift, vibrance, depink)
+        if grade != 1.0 or lift != 1.0 or vibrance or depink != 1.0 or red_sat != 1.0 or GAMUT_FIT:
+            f = colour(f, grade, GAMUT_FIT, red_hue, lift, vibrance, depink, red_sat)
         else:
             f = f.astype(np.float32) / 65535.0
         if sharpen:
