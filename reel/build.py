@@ -276,12 +276,13 @@ CUTS["song16_kinkaku"] = _song16(
 CUTS["song14_cuts"] = dict(
     end=beat(24), dissolve=0, fade_in=0, fade_out=0, loop=True, band_gap=0.3, vibrance=0.45,
     shots=[
-        # the title bar: two teasers
-        dict(clip="20261128_114642", stab=12, name="tease_maple", at=beat(0), start=2.60, sat=0.85),
-        # (the far end of the mirror-table pan at Ruriko-in: the red window and its reflection.  The
-        # phone renders this maple magenta, so its reds are turned back and it takes less extra colour)
-        dict(RURI, name="tease_red", at=beat(2), start=10.60, zoom=(1.38, 1.38), focus=(0.50, 0.32), sat=0.84,
-             red_hue=8.0, vibrance=0.30),
+        # the title bar: two teasers from Ruriko-in.  First the far end of the mirror-table pan,
+        # the red window and its reflection: the phone renders this maple magenta, so its reds are
+        # turned back; it is enlarged, so it gets no shutter blur and some sharpening.  Then the
+        # moss garden (its pink maple is the first thing to go magenta, so less extra colour).
+        dict(RURI, name="tease_red", at=beat(0), start=10.60, zoom=(1.38, 1.38), focus=(0.50, 0.32), sat=0.84,
+             red_hue=8.0, vibrance=0.30, shutter=0.0, sharpen=0.8),
+        dict(clip="20261128_094225", stab=12, name="tease_moss", at=beat(2), start=8.40, sat=1.05, vibrance=0.30),
         # 1 Daigo-ji: the hall across the pond, then the small waterfalls under the maples
         dict(DAIGO_FRONT, name="daigo_wide", at=beat(4), start=7.20, zoom=(1.00, 1.02), focus=(0.50, 0.30), sat=0.90),
         # (cropped in so the falls read on a phone; its greens were the neon ones, so less extra colour)
@@ -629,6 +630,14 @@ def box_kernel(length):
     return k / k.sum()
 
 
+def unsharp(frame, amount, sigma=1.6, limit=0.06):
+    """Sharpen an enlarged shot: an unsharp mask on the luminance only, so colours do not fringe,
+    with the correction limited, so strong edges (a dark railing against bright leaves) get no halo."""
+    y = frame @ _LUMA
+    detail = y - cv2.GaussianBlur(y, (0, 0), sigma)
+    return frame + (amount * np.clip(detail, -limit, limit))[..., None]
+
+
 def bloom(frame):
     """Let the highlights breathe into their surroundings; nothing gets darker."""
     if not GLOW:
@@ -678,9 +687,10 @@ def render_shot(shot, clips_dir):
         cam = np.cumsum(step, axis=0)
         steady = smooth_path(cam, shot["stab"])
         shifts = steady - cam
-        if SHUTTER:
+        shutter = shot.get("shutter", SHUTTER)
+        if shutter:
             # blur along the camera move, as long as the shutter would have been open (odd kernels)
-            blur = 1 + np.abs(np.gradient(steady, axis=0)) * SHUTTER  # box length in pixels
+            blur = 1 + np.abs(np.gradient(steady, axis=0)) * shutter  # box length in pixels
         margin = np.abs(shifts).max(axis=0)
         z_stab = max(1.0, W / (W - 2 * margin[0] - 2), H / (H - 2 * margin[1] - 2))
 
@@ -700,6 +710,7 @@ def render_shot(shot, clips_dir):
     grade = shot.get("sat", 1.0) * LOOK_SAT
     lift = shot.get("lift", 1.0)
     vibrance = shot.get("vibrance", 0.0)
+    sharpen = shot.get("sharpen", 0.0)
     red_hue = shot.get("red_hue", 0.0) if GAMUT_FIT else 0.0
     for i in range(n):
         f, frames[i] = frames[i], None  # release as we go
@@ -713,6 +724,8 @@ def render_shot(shot, clips_dir):
             f = colour(f, grade, GAMUT_FIT, red_hue, lift, vibrance)
         else:
             f = f.astype(np.float32) / 65535.0
+        if sharpen:
+            f = unsharp(f, sharpen)
         yield bloom(f * VIG)
 
 

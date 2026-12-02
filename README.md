@@ -120,10 +120,12 @@ waterfalls under the maples; the Eikando pond and a maple before the temple roof
 Ruriko-in mirror table and the koi; at Tofuku-ji the view of Tsūten-kyō and a
 maple over a sub-temple gate). Kinkaku-ji has one good clip, so it gets one
 shot of a whole bar. The title, "5 Kyoto temples for autumn", holds over the
-pavilion and two teaser shots: a maple over the Eikando pond, and the red
-window in the Ruriko-in mirror table. That table clip is the only one used
-twice; it is a pan from a gold window to a red one, and the gold end is the
-temple's own shot later on. Like `song16_kinkaku` it opens
+pavilion and two teaser shots from Ruriko-in: the red window in the mirror
+table, then the moss garden. The table clip is the only one used twice; it is
+a pan from a gold window to a red one, and the gold end is the temple's own
+shot later on. The red window is enlarged by 1.38, so that shot gets no
+shutter blur and an unsharp mask on its luminance (`sharpen`), limited so the
+dark railing gets no halo. Like `song16_kinkaku` it opens
 and closes on Kinkaku-ji as one take, and it ends on the bar line where the
 song returns to A minor.
 
