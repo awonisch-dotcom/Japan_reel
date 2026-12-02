@@ -19,7 +19,7 @@ Cuts (see CUTS below):
   scenes16   eight scenes in 16 s, phrased by temple, with the original score
   song16     the same eight scenes re-timed to the beats of the song it is posted with
   song16_daigo, song16_kinkaku   song16 with a stronger opening shot
-  song14_cuts   a try-out: hard cuts every two beats, a wide and a closer view per temple
+  song14_cuts   a try-out: hard cuts on the beat, two different clips per temple where there are two
 """
 import argparse
 import glob
@@ -214,7 +214,10 @@ CUTS = {
             dict(EIKAN_RAIN, name="eikan_rain", at=beat(6), start=1.20, zoom=(1.00, 1.02), sat=0.95),
             dict(EIKAN_ROOF, name="eikan_roof", at=beat(9), start=1.00, zoom=(1.035, 1.00), sat=0.80,
                  red_hue=1.0, exposure=1.2, mix=5),
-            dict(RURI, name="ruri_gold", at=beat(12), start=0.10, sat=0.84),      # bar line
+            # the mirror table, cropped to the window and its reflection: none of the dark room
+            # around them, and the first two seconds of the pan, before a post swings into view
+            dict(RURI, name="ruri_gold", at=beat(12), start=-0.40, zoom=(1.36, 1.36), focus=(0.56, 0.34),
+                 sat=0.84),                                                     # bar line
             dict(RURI_KOI, name="ruri_koi", at=beat(16), start=1.00, zoom=(1.00, 1.035), sat=0.90, mix=5),  # F
             dict(TOFUKU, name="tofuku", at=beat(20), start=4.30, slow=(0, 3), sat=0.88, lift=1.28, red_hue=2.5),  # G
             dict(KINKAKU, name="kinkaku", at=beat(24), start=0.80, zoom=(1.00, 1.03), sat=1.18, lift=1.10,
@@ -261,12 +264,14 @@ CUTS["song16_kinkaku"] = _song16(
         place(5, "Kinkaku-ji", "金閣寺", beat(24), 16.0, 0.18, 0.2)],
 )
 
-# A try-out in the opposite direction: the same song, hard cuts every two beats (about a second),
-# and a wide and a closer view of each temple, each temple filling one bar so that it changes
-# with the chord.  The reel still opens and closes on Kinkaku-ji as one continuous take.  The
-# title makes a promise and holds over the pavilion and two teaser shots, a bar and the intro.
-# "Closer" views are crops of the phone's wide frames (`zoom` up to about 1.5), so they are
-# softer than the wides.  13.7 s, ending on the bar line where the song returns to A minor.
+# A try-out in the opposite direction: the same song and hard cuts on the beat.  Each temple
+# fills one bar, so it changes with the chord.  Where the footage has two different clips of a
+# temple it gets two shots of two beats (about a second each); Tofuku-ji and Kinkaku-ji have one
+# good clip each, so they get one shot of a whole bar instead of the same clip twice at two
+# sizes.  The reel
+# still opens and closes on Kinkaku-ji as one continuous take, and the title holds over the
+# pavilion and two teaser shots, a bar and the intro.  13.7 s, ending on the bar line where
+# the song returns to A minor.
 CUTS["song14_cuts"] = dict(
     end=beat(24), dissolve=0, fade_in=0, fade_out=0, loop=True, band_gap=0.3,
     shots=[
@@ -283,16 +288,14 @@ CUTS["song14_cuts"] = dict(
         # 3 Ruriko-in: the mirror table with the reflection filling the frame, then the koi
         dict(RURI, name="ruri_table", at=beat(12), start=0.00, zoom=(1.36, 1.36), focus=(0.50, 0.34), sat=0.84),
         dict(RURI_KOI, name="ruri_koi", at=beat(14), start=1.30, zoom=(1.45, 1.50), focus=(0.50, 0.68), sat=1.02),
-        # 4 Tofuku-ji: maple leaves in focus with the bridge behind, then the bridge itself
-        dict(TOFUKU, name="tofuku_close", at=beat(16), start=0.25, sat=0.80, red_hue=2.5, hold_exposure=0),
-        dict(TOFUKU, name="tofuku_wide", at=beat(18), start=4.10, sat=0.88, lift=1.28, red_hue=2.5),
-        # 5 Kinkaku-ji: the pavilion close, then the wide that runs through the loop point
-        dict(KINKAKU, name="kinkaku_close", at=beat(20), start=4.00, zoom=(1.55, 1.58), focus=(0.50, 0.33), sat=1.00,
-             lift=1.10),
-        dict(KINKAKU, name="kinkaku", at=beat(22), start=1.20, zoom=(1.00, 1.03), sat=1.18, lift=1.10),
+        # 4 Tofuku-ji: one shot, the view of Tsuten-kyo once it is in focus, at half speed (the
+        # second before it is out of focus throughout, which reads as a fault, not as a pull)
+        dict(TOFUKU, name="tofuku", at=beat(16), start=4.30, slow=(0, 2), sat=0.88, lift=1.28, red_hue=2.5),
+        # 5 Kinkaku-ji: one shot, the wide that runs on through the loop point
+        dict(KINKAKU, name="kinkaku", at=beat(20), start=0.60, zoom=(1.00, 1.04), sat=1.18, lift=1.10),
     ],
     text=[
-        ("promise", None, 0.0, beat(4), 0.2, 0.10),
+        ("promise", dict(line2="FOR AUTUMN", size2=72, tracking2=10, top=1262, gap2=16), 0.0, beat(4), 0.2, 0.10),
         place(1, "Daigo-ji", "醍醐寺", beat(4) - 0.02, beat(8), 0.10, 0.10),
         place(2, "Eikando", "永観堂", beat(8) - 0.02, beat(12), 0.10, 0.10),
         place(3, "Ruriko-in", "瑠璃光院", beat(12) - 0.02, beat(16), 0.10, 0.10),
@@ -396,6 +399,7 @@ def timeline(cut):
                 shot.update(slow=(kept, factor), start=shot["start"] + (head - kept) / SRC_FPS)
             else:
                 shot["start"] += ((s1 - s0) - shot["frames"]) / SRC_FPS
+        shot["start"] = max(0.0, shot["start"])  # a negative start only asks the conformed shot to end earlier
         shots.append(shot)
     if loop:
         whole = shots[-1]
