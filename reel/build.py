@@ -19,7 +19,7 @@ Cuts (see CUTS below):
   scenes16   eight scenes in 16 s, phrased by temple, with the original score
   song16     the same eight scenes re-timed to the beats of the song it is posted with
   song16_daigo, song16_kinkaku   song16 with a stronger opening shot
-  song14_cuts   a try-out: hard cuts on the beat, two different clips per temple where there are two
+  song14_cuts   a try-out: hard cuts on the beat, two views per temple where there are two, more colour
 """
 import argparse
 import glob
@@ -265,19 +265,20 @@ CUTS["song16_kinkaku"] = _song16(
 )
 
 # A try-out in the opposite direction: the same song and hard cuts on the beat.  Each temple
-# fills one bar, so it changes with the chord.  Where the footage has two different clips of a
-# temple it gets two shots of two beats (about a second each); Tofuku-ji and Kinkaku-ji have one
-# good clip each, so they get one shot of a whole bar instead of the same clip twice at two
-# sizes.  The reel
+# fills one bar, so it changes with the chord, and gets two shots of two beats (about a second
+# each) where the footage has two views of it.  No clip appears twice at two sizes: Kinkaku-ji
+# has one good clip, so it gets one shot of a whole bar, and the two Tofuku-ji shots are the
+# two ends of a focus pull, which are different pictures.  The reel
 # still opens and closes on Kinkaku-ji as one continuous take, and the title holds over the
 # pavilion and two teaser shots, a bar and the intro.  13.7 s, ending on the bar line where
-# the song returns to A minor.
+# the song returns to A minor.  It also carries more colour than the serene cuts (`vibrance`).
 CUTS["song14_cuts"] = dict(
-    end=beat(24), dissolve=0, fade_in=0, fade_out=0, loop=True, band_gap=0.3,
+    end=beat(24), dissolve=0, fade_in=0, fade_out=0, loop=True, band_gap=0.3, vibrance=0.45,
     shots=[
         # the title bar: two teasers
         dict(clip="20261128_114642", stab=12, name="tease_maple", at=beat(0), start=2.60, sat=0.85),
-        dict(clip="20261128_094225", stab=12, name="tease_moss", at=beat(2), start=8.40, sat=1.05),
+        # (its pink maple is the first thing to go magenta, so it takes less of the extra colour)
+        dict(clip="20261128_094225", stab=12, name="tease_moss", at=beat(2), start=8.40, sat=1.05, vibrance=0.30),
         # 1 Daigo-ji: the hall across the pond, then its sunlit side with the bridge
         dict(DAIGO_FRONT, name="daigo_wide", at=beat(4), start=7.20, zoom=(1.00, 1.02), focus=(0.50, 0.30), sat=0.90),
         dict(DAIGO_SUN, name="daigo_close", at=beat(6), start=3.40, zoom=(1.32, 1.32), focus=(0.38, 0.36), sat=0.92),
@@ -288,9 +289,10 @@ CUTS["song14_cuts"] = dict(
         # 3 Ruriko-in: the mirror table with the reflection filling the frame, then the koi
         dict(RURI, name="ruri_table", at=beat(12), start=0.00, zoom=(1.36, 1.36), focus=(0.50, 0.34), sat=0.84),
         dict(RURI_KOI, name="ruri_koi", at=beat(14), start=1.30, zoom=(1.45, 1.50), focus=(0.50, 0.68), sat=1.02),
-        # 4 Tofuku-ji: one shot, the view of Tsuten-kyo once it is in focus, at half speed (the
-        # second before it is out of focus throughout, which reads as a fault, not as a pull)
-        dict(TOFUKU, name="tofuku", at=beat(16), start=4.30, slow=(0, 2), sat=0.88, lift=1.28, red_hue=2.5),
+        # 4 Tofuku-ji: the two ends of one focus pull, the maple leaves sharp with the bridge
+        # behind them, then Tsuten-kyo itself (the second in between is out of focus throughout)
+        dict(TOFUKU, name="tofuku_leaves", at=beat(16), start=0.25, sat=0.80, red_hue=2.5, hold_exposure=0),
+        dict(TOFUKU, name="tofuku_bridge", at=beat(18), start=4.10, sat=0.88, lift=1.28, red_hue=2.5),
         # 5 Kinkaku-ji: one shot, the wide that runs on through the loop point
         dict(KINKAKU, name="kinkaku", at=beat(20), start=0.60, zoom=(1.00, 1.04), sat=1.18, lift=1.10),
     ],
@@ -390,6 +392,7 @@ def timeline(cut):
     shots = []
     for shot, (t0, t1), (s0, s1), half in zip(cut["shots"], spans, native, halves):
         shot = dict(shot, t0=t0, t1=t1, frames=t1 - t0, mix=2 * half)
+        shot.setdefault("vibrance", cut.get("vibrance", 0.0))  # a cut can ask for more colour in every shot
         if FPS != SRC_FPS:
             # Conformed footage plays slower, so a shot uses less of its clip.  Keep the moment
             # the shot was built around: where a move comes to rest, or where the focus lands.
@@ -459,7 +462,7 @@ GAMUT_KNEE = 0.72  # colours within this share of the way to the sRGB edge are l
 _K = np.float32(1 / np.sqrt(3))
 
 
-def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0):
+def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0, vibrance=0.0):
     """uint16 HLG frame -> float32 HLG signal, with colour handled in linear light.
 
     `lift` above 1 opens the shadows and mid-tones and leaves the highlights where they are:
@@ -471,6 +474,10 @@ def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0):
     maples are matched from one clip to the next; luminance is kept.  `fit` then folds what
     is still outside sRGB back inside: the distance to the gamut edge is compressed smoothly
     from the knee on, so strong colours keep their gradations instead of all landing on the edge.
+
+    `vibrance` adds colour where there is room for it: a pixel gains in proportion to how far
+    it still is from the sRGB edge, so muted tones come up and the strongest ones, which are
+    the first to turn neon, stay where they are.
     """
     rgb = _LIN16F[frame] @ _M_709.T
     y = (rgb @ _LUMA)[..., None]
@@ -493,6 +500,9 @@ def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0):
         turn = np.stack((b - g, r - b, g - r), axis=-1) * _K
         chroma = chroma + w * turn
         chroma -= (chroma @ _LUMA)[..., None]
+    if vibrance:
+        d = -chroma.min(axis=2, keepdims=True) / np.maximum(y, 1e-6)  # 0 grey .. 1 at the sRGB edge
+        chroma *= 1 + vibrance * np.clip(1 - d, 0, 1)
     if fit:
         # d = how far the pixel is toward the sRGB edge along its own hue: 1 at the edge
         d = -chroma.min(axis=2, keepdims=True) / np.maximum(y, 1e-6)
@@ -685,6 +695,7 @@ def render_shot(shot, clips_dir):
     focus = shot.get("focus", (0.5, 0.5))
     grade = shot.get("sat", 1.0) * LOOK_SAT
     lift = shot.get("lift", 1.0)
+    vibrance = shot.get("vibrance", 0.0)
     red_hue = shot.get("red_hue", 0.0) if GAMUT_FIT else 0.0
     for i in range(n):
         f, frames[i] = frames[i], None  # release as we go
@@ -694,8 +705,8 @@ def render_shot(shot, clips_dir):
         if blur[i].max() > 1.25:
             f = cv2.sepFilter2D(f, -1, box_kernel(blur[i, 0]), box_kernel(blur[i, 1]), borderType=cv2.BORDER_REPLICATE)
         f = affine(f, z, focus, tuple(shifts[i]))
-        if grade != 1.0 or lift != 1.0 or GAMUT_FIT:
-            f = colour(f, grade, GAMUT_FIT, red_hue, lift)
+        if grade != 1.0 or lift != 1.0 or vibrance or GAMUT_FIT:
+            f = colour(f, grade, GAMUT_FIT, red_hue, lift, vibrance)
         else:
             f = f.astype(np.float32) / 65535.0
         yield bloom(f * VIG)

@@ -22,7 +22,7 @@ same order in every cut; these cuts are defined in `reel/build.py`:
 | `song16` | 16 s | The same eight scenes, re-timed to the beats of the song the reel is posted with |
 | `song16_daigo` | 16 s | `song16` opening on the sunlit side of the Daigo-ji hall instead of the pond |
 | `song16_kinkaku` | 16 s | `song16` opening on Kinkaku-ji, where it also ends, so that it loops without a seam |
-| `song14_cuts` | 13.7 s | A try-out in the opposite style: hard cuts on the beat, two different clips per temple where the footage has two |
+| `song14_cuts` | 13.7 s | A try-out in the opposite style: hard cuts on the beat, two views per temple where the footage has two, and more colour |
 
 `serene30`, shot by shot:
 
@@ -114,15 +114,23 @@ with both lines at one size, in the water below the pavilion's reflection.
 
 `song14_cuts` tries the opposite of the serene cuts, on the same song: hard
 cuts on the beat, and each temple filling one bar so that it changes with the
-chord. Where the footage has two different clips of a temple it gets two shots
-of two beats, about a second each (the Daigo-ji hall across the pond and its
-sunlit side with the bridge; the Eikando pond and a maple before the temple
-roof; the Ruriko-in mirror table and the koi). Tofuku-ji and Kinkaku-ji have
-one good clip each, so they get one shot of a whole bar instead of the same
-clip twice at two sizes. The title, "5 Kyoto temples for autumn", holds over
-the pavilion and two teaser shots. Like `song16_kinkaku` it opens and closes
-on Kinkaku-ji as one take, and it ends on the bar line where the song returns
-to A minor.
+chord. Where the footage has two views of a temple it gets two shots of two
+beats, about a second each (the Daigo-ji hall across the pond and its sunlit
+side with the bridge; the Eikando pond and a maple before the temple roof; the
+Ruriko-in mirror table and the koi; at Tofuku-ji the two ends of one focus
+pull, maple leaves sharp before a blurred Tsūten-kyō and then the bridge
+itself). No clip appears twice at two sizes: Kinkaku-ji has one good clip, so
+it gets one shot of a whole bar. The title, "5 Kyoto temples for autumn",
+holds over the pavilion and two teaser shots. Like `song16_kinkaku` it opens
+and closes on Kinkaku-ji as one take, and it ends on the bar line where the
+song returns to A minor.
+
+This cut also carries more colour than the serene ones. A cut can set
+`vibrance`, which adds colour in proportion to the room a pixel still has
+before the sRGB edge: muted tones (moss, water, sky, the far hillside) come
+up, and the strongest reds, the first to turn neon, stay where they are.
+At 0.45, colourfulness rises by 7 to 17 % per shot, while the share of the
+picture at the gamut edge grows by less than one percentage point.
 
 In the song-timed cuts the Ruriko-in mirror table is cropped to the window and
 its reflection, so that they fill the frame with none of the dark room left
