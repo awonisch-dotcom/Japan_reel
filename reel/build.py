@@ -19,7 +19,7 @@ Cuts (see CUTS below):
   scenes16   eight scenes in 16 s, phrased by temple, with the original score
   song16     the same eight scenes re-timed to the beats of the song it is posted with
   song16_daigo, song16_kinkaku   song16 with a stronger opening shot
-  song14_cuts   a try-out: hard cuts on the beat, two views per temple where there are two, more colour
+  song14_cuts   a try-out: hard cuts on the beat, two clips per temple where there are two, more colour
 """
 import argparse
 import glob
@@ -266,9 +266,8 @@ CUTS["song16_kinkaku"] = _song16(
 
 # A try-out in the opposite direction: the same song and hard cuts on the beat.  Each temple
 # fills one bar, so it changes with the chord, and gets two shots of two beats (about a second
-# each) where the footage has two views of it.  No clip appears twice at two sizes: Kinkaku-ji
-# has one good clip, so it gets one shot of a whole bar, and the two Tofuku-ji shots are the
-# two ends of a focus pull, which are different pictures.  The reel
+# each) from two different clips.  No clip appears twice: Kinkaku-ji has one good clip, so it
+# gets one shot of a whole bar.  The reel
 # still opens and closes on Kinkaku-ji as one continuous take, and the title holds over the
 # pavilion and two teaser shots, a bar and the intro.  13.7 s, ending on the bar line where
 # the song returns to A minor.  It also carries more colour than the serene cuts (`vibrance`).
@@ -289,10 +288,9 @@ CUTS["song14_cuts"] = dict(
         # 3 Ruriko-in: the mirror table with the reflection filling the frame, then the koi
         dict(RURI, name="ruri_table", at=beat(12), start=0.00, zoom=(1.36, 1.36), focus=(0.50, 0.34), sat=0.84),
         dict(RURI_KOI, name="ruri_koi", at=beat(14), start=1.30, zoom=(1.45, 1.50), focus=(0.50, 0.68), sat=1.02),
-        # 4 Tofuku-ji: the two ends of one focus pull, the maple leaves sharp with the bridge
-        # behind them, then Tsuten-kyo itself (the second in between is out of focus throughout)
-        dict(TOFUKU, name="tofuku_leaves", at=beat(16), start=0.25, sat=0.80, red_hue=2.5, hold_exposure=0),
-        dict(TOFUKU, name="tofuku_bridge", at=beat(18), start=4.10, sat=0.88, lift=1.28, red_hue=2.5),
+        # 4 Tofuku-ji: the view of Tsuten-kyo, then a maple over a sub-temple gate
+        dict(TOFUKU, name="tofuku_bridge", at=beat(16), start=4.10, sat=0.88, lift=1.28, red_hue=2.5),
+        dict(TOFUKU_GATE, name="tofuku_gate", at=beat(18), start=1.20, zoom=(1.00, 1.03), sat=0.92),
         # 5 Kinkaku-ji: one shot, the wide that runs on through the loop point
         dict(KINKAKU, name="kinkaku", at=beat(20), start=0.60, zoom=(1.00, 1.04), sat=1.18, lift=1.10),
     ],

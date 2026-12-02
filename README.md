@@ -22,7 +22,7 @@ same order in every cut; these cuts are defined in `reel/build.py`:
 | `song16` | 16 s | The same eight scenes, re-timed to the beats of the song the reel is posted with |
 | `song16_daigo` | 16 s | `song16` opening on the sunlit side of the Daigo-ji hall instead of the pond |
 | `song16_kinkaku` | 16 s | `song16` opening on Kinkaku-ji, where it also ends, so that it loops without a seam |
-| `song14_cuts` | 13.7 s | A try-out in the opposite style: hard cuts on the beat, two views per temple where the footage has two, and more colour |
+| `song14_cuts` | 13.7 s | A try-out in the opposite style: hard cuts on the beat, two clips per temple where the footage has two, and more colour |
 
 `serene30`, shot by shot:
 
@@ -114,13 +114,12 @@ with both lines at one size, in the water below the pavilion's reflection.
 
 `song14_cuts` tries the opposite of the serene cuts, on the same song: hard
 cuts on the beat, and each temple filling one bar so that it changes with the
-chord. Where the footage has two views of a temple it gets two shots of two
+chord. Where the footage has two clips of a temple it gets two shots of two
 beats, about a second each (the Daigo-ji hall across the pond and its sunlit
 side with the bridge; the Eikando pond and a maple before the temple roof; the
-Ruriko-in mirror table and the koi; at Tofuku-ji the two ends of one focus
-pull, maple leaves sharp before a blurred Tsūten-kyō and then the bridge
-itself). No clip appears twice at two sizes: Kinkaku-ji has one good clip, so
-it gets one shot of a whole bar. The title, "5 Kyoto temples for autumn",
+Ruriko-in mirror table and the koi; at Tofuku-ji the view of Tsūten-kyō and a
+maple over a sub-temple gate). No clip appears twice: Kinkaku-ji has one good
+clip, so it gets one shot of a whole bar. The title, "5 Kyoto temples for autumn",
 holds over the pavilion and two teaser shots. Like `song16_kinkaku` it opens
 and closes on Kinkaku-ji as one take, and it ends on the bar line where the
 song returns to A minor.
