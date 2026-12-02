@@ -249,13 +249,15 @@ CUTS["song16_daigo"] = _song16(
 
 # Opens on Kinkaku-ji, which is also where it ends, so the reel loops without a seam: the last
 # shot runs on through the loop point (one render, one continuous push-in) and only the type
-# changes.  The Kinkaku-ji name fades in the last fifth of a second and the title in the first,
-# set a little lower so that it clears most of the pavilion's reflection.
+# changes.  The Kinkaku-ji name fades in the last fifth of a second and the title in the first.
+# The title is the promise in five words, "5 Kyoto temples for autumn", both lines at one
+# size, set in the water below the pavilion's reflection.
 CUTS["song16_kinkaku"] = _song16(
-    loop=True, title_cy=1232,
+    loop=True,
     shots=CUTS["song16"]["shots"][1:-1] + [
         dict(KINKAKU, name="kinkaku", at=beat(24), start=0.80, zoom=(1.00, 1.045), sat=1.18, lift=1.10, mix=21)],
-    text=[("title", None, 0.0, beat(2) + 0.06, 0.2, 0.22)] + CUTS["song16"]["text"][1:-1] + [
+    text=[("promise", dict(line2="FOR AUTUMN", size2=72, tracking2=10, top=1262, gap2=16),
+           0.0, beat(2) + 0.06, 0.2, 0.22)] + CUTS["song16"]["text"][1:-1] + [
         place(5, "Kinkaku-ji", "金閣寺", beat(24), 16.0, 0.18, 0.2)],
 )
 
@@ -718,13 +720,14 @@ class TextLayers:
     def __init__(self, text, band_gap=0.6, title_cy=None, loop=None):
         """`loop`: length of a looping reel; the dark bands then cross-fade across the loop point."""
         self.loop = loop
+        self.promise_top = next((p.get("top", 1272) for k, p, *_ in text if k == "promise" and p), 1272)
         self.items = []   # (rgba, box, t0, t1, fade_in, fade_out)
         runs = {}         # kind -> [[t0, t1, fade_in, fade_out]]: one band per run of consecutive labels
         for kind, payload, t0, t1, fi, fo in text:
             if kind == "title":
                 layer = titles.title_card() if title_cy is None else titles.title_card(cy=title_cy)
-            elif kind == "promise":
-                layer = titles.promise_card()
+            elif kind == "promise":  # payload: wording and placement, if not the card's own
+                layer = titles.promise_card(**(payload or {}))
             else:
                 layer = titles.place_label(*payload, total=PLACES)
             arr = np.asarray(layer, np.float32) / 255.0
@@ -743,6 +746,8 @@ class TextLayers:
             cy, sigma, strength = SCRIM[kind]
             if kind == "title" and title_cy is not None:
                 cy += title_cy - TITLE_CY
+            if kind == "promise":
+                cy += self.promise_top - 1272
             band = (strength * np.exp(-((y - cy) ** 2) / (2 * sigma ** 2)) * across)[..., None]
             for t0, t1, fi, fo in spans:
                 self.bands.append((band, t0 - SCRIM_LEAD, t1 + SCRIM_LEAD, fi + SCRIM_LEAD, fo + SCRIM_LEAD))

@@ -107,7 +107,10 @@ runs on through the loop point and opens the reel. That shot is rendered once
 two ends of the timeline, so the last frame and the first are consecutive
 frames of the same take. Only the type changes there: the Kinkaku-ji name fades
 in the last fifth of a second, the title in the first, and the dark bands
-behind them cross-fade across the loop point.
+behind them cross-fade across the loop point. Its title is the promise in five
+words, "5 Kyoto temples for autumn": it names the place, counts what is coming
+(which is what the 1 / 5 to 5 / 5 counter then pays off) and gives the season,
+with both lines at one size, in the water below the pavilion's reflection.
 
 `song14_cuts` tries the opposite of the serene cuts, on the same song. Every
 shot lasts two beats (about a second) and ends on a hard cut. Each temple gets

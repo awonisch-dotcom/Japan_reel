@@ -68,7 +68,8 @@ def title_card(cy=1180):
     return with_shadow(layer, blur=18, strength=0.65)
 
 
-def promise_card(top=1272, count="5", line1="KYOTO TEMPLES", line2="WORTH IT IN AUTUMN"):
+def promise_card(top=1272, count="5", line1="KYOTO TEMPLES", line2="WORTH IT IN AUTUMN", size2=51, tracking2=12,
+                 gap2=26):
     """A title that makes a promise, compact enough to sit in the water below a reflection.
 
     Small kanji between hairlines, then two lines of capitals.  The numeral is set in the
@@ -94,7 +95,7 @@ def promise_card(top=1272, count="5", line1="KYOTO TEMPLES", line2="WORTH IT IN 
     for c, f in runs:
         d.text((x, baseline), c, font=f, fill=WHITE, anchor="ls")
         x += d.textlength(c, font=f) + tracking
-    centred(d, baseline + 26, line2, font(LATIN_HEAVY, 51), 12)
+    centred(d, baseline + gap2, line2, font(LATIN_HEAVY, size2), tracking2)
     return with_shadow(layer, blur=18, strength=0.8)
 
 
