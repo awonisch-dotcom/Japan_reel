@@ -19,6 +19,7 @@ Cuts (see CUTS below):
   scenes16   eight scenes in 16 s, phrased by temple, with the original score
   song16     the same eight scenes re-timed to the beats of the song it is posted with
   song16_daigo, song16_kinkaku   song16 with a stronger opening shot
+  song14_cuts   a try-out: hard cuts every two beats, a wide and a closer view per temple
 """
 import argparse
 import glob
@@ -257,13 +258,53 @@ CUTS["song16_kinkaku"] = _song16(
     text=[("title", None, 0.0, beat(2) + 0.06, 0.2, 0.22)] + CUTS["song16"]["text"][1:-1] + [
         place(5, "Kinkaku-ji", "金閣寺", beat(24), 16.0, 0.18, 0.2)],
 )
+
+# A try-out in the opposite direction: the same song, hard cuts every two beats (about a second),
+# and a wide and a closer view of each temple, each temple filling one bar so that it changes
+# with the chord.  The reel still opens and closes on Kinkaku-ji as one continuous take.  The
+# title makes a promise and holds over the pavilion and two teaser shots, a bar and the intro.
+# "Closer" views are crops of the phone's wide frames (`zoom` up to about 1.5), so they are
+# softer than the wides.  13.7 s, ending on the bar line where the song returns to A minor.
+CUTS["song14_cuts"] = dict(
+    end=beat(24), dissolve=0, fade_in=0, fade_out=0, loop=True, band_gap=0.3,
+    shots=[
+        # the title bar: two teasers
+        dict(clip="20261128_114642", stab=12, name="tease_maple", at=beat(0), start=2.60, sat=0.85),
+        dict(clip="20261128_094225", stab=12, name="tease_moss", at=beat(2), start=8.40, sat=1.05),
+        # 1 Daigo-ji: the hall across the pond, then its sunlit side with the bridge
+        dict(DAIGO_FRONT, name="daigo_wide", at=beat(4), start=7.20, zoom=(1.00, 1.02), focus=(0.50, 0.30), sat=0.90),
+        dict(DAIGO_SUN, name="daigo_close", at=beat(6), start=3.40, zoom=(1.32, 1.32), focus=(0.38, 0.36), sat=0.92),
+        # 2 Eikando: the pond in the rain, then a maple before the temple roof
+        dict(EIKAN_RAIN, name="eikan_wide", at=beat(8), start=1.30, zoom=(1.00, 1.02), sat=0.95),
+        dict(EIKAN_ROOF, name="eikan_close", at=beat(10), start=1.40, zoom=(1.035, 1.015), sat=0.80, red_hue=1.0,
+             exposure=1.2),
+        # 3 Ruriko-in: the mirror table with the reflection filling the frame, then the koi
+        dict(RURI, name="ruri_table", at=beat(12), start=0.00, zoom=(1.36, 1.36), focus=(0.50, 0.34), sat=0.84),
+        dict(RURI_KOI, name="ruri_koi", at=beat(14), start=1.30, zoom=(1.45, 1.50), focus=(0.50, 0.68), sat=1.02),
+        # 4 Tofuku-ji: maple leaves in focus with the bridge behind, then the bridge itself
+        dict(TOFUKU, name="tofuku_close", at=beat(16), start=0.25, sat=0.80, red_hue=2.5, hold_exposure=0),
+        dict(TOFUKU, name="tofuku_wide", at=beat(18), start=4.10, sat=0.88, lift=1.28, red_hue=2.5),
+        # 5 Kinkaku-ji: the pavilion close, then the wide that runs through the loop point
+        dict(KINKAKU, name="kinkaku_close", at=beat(20), start=4.00, zoom=(1.55, 1.58), focus=(0.50, 0.33), sat=1.00,
+             lift=1.10),
+        dict(KINKAKU, name="kinkaku", at=beat(22), start=1.20, zoom=(1.00, 1.03), sat=1.18, lift=1.10),
+    ],
+    text=[
+        ("promise", None, 0.0, beat(4), 0.2, 0.10),
+        place(1, "Daigo-ji", "醍醐寺", beat(4) - 0.02, beat(8), 0.10, 0.10),
+        place(2, "Eikando", "永観堂", beat(8) - 0.02, beat(12), 0.10, 0.10),
+        place(3, "Ruriko-in", "瑠璃光院", beat(12) - 0.02, beat(16), 0.10, 0.10),
+        place(4, "Tofuku-ji", "東福寺", beat(16) - 0.02, beat(20), 0.10, 0.10),
+        place(5, "Kinkaku-ji", "金閣寺", beat(20) - 0.02, beat(24), 0.10, 0.2),
+    ],
+)
 PLACES = 5
 
 GLOW_SIGMA = 26     # pixels
 TEXT_WHITE = 0.75      # HLG signal for white type: HDR reference white (BT.2408), about 203 nits
 SDR_TEXT_WHITE = 0.92  # in the tone-mapped standard-range copy, where 0.75 would come out grey
 # soft dark band behind the type so it holds against bright scenery: (centre y, sigma, strength)
-SCRIM = {"title": (1185, 220, 0.26), "place": (1316, 145, 0.42)}
+SCRIM = {"title": (1185, 220, 0.26), "place": (1316, 145, 0.42), "promise": (1378, 150, 0.40)}
 TITLE_CY = 1180        # where the title sits unless a cut moves it (`title_cy`)
 SCRIM_WIDTH = 380      # the gradient is strongest behind the caption and eases to 55 % at the frame edges
 SCRIM_LEAD = 0.2       # the band leads and trails the type by this much, so changeovers cross-fade
@@ -315,7 +356,8 @@ def timeline(cut):
     """Frame ranges of a cut at the output frame rate.
 
     A shot dissolves in over its own `mix` (the cut's `dissolve` unless the shot says
-    otherwise) and runs half of that before its boundary and half of the next shot's after.
+    otherwise; 0 is a hard cut) and runs half of that before its boundary and half of the
+    next shot's after.
     Returns the shots, the total frame count and the fade lengths in output frames.
 
     In a `loop` cut the last shot does not stop at the end: it runs on through the loop point
@@ -327,7 +369,8 @@ def timeline(cut):
 
     def span(fps):
         total = int(round(cut["end"] * fps))
-        halves = [max(1, int(round(s.get("mix", cut["dissolve"]) * fps / SRC_FPS / 2))) for s in cut["shots"]]
+        mixes = [s.get("mix", cut["dissolve"]) for s in cut["shots"]]  # 0 is a hard cut
+        halves = [max(1, int(round(m * fps / SRC_FPS / 2))) if m else 0 for m in mixes]
         opening = int(round(cut["shots"][0]["at"] * fps)) + halves[0] if loop else 0
         out = []
         for i, shot in enumerate(cut["shots"]):
@@ -680,6 +723,8 @@ class TextLayers:
         for kind, payload, t0, t1, fi, fo in text:
             if kind == "title":
                 layer = titles.title_card() if title_cy is None else titles.title_card(cy=title_cy)
+            elif kind == "promise":
+                layer = titles.promise_card()
             else:
                 layer = titles.place_label(*payload, total=PLACES)
             arr = np.asarray(layer, np.float32) / 255.0

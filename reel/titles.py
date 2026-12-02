@@ -68,6 +68,36 @@ def title_card(cy=1180):
     return with_shadow(layer, blur=18, strength=0.65)
 
 
+def promise_card(top=1272, count="5", line1="KYOTO TEMPLES", line2="WORTH IT IN AUTUMN"):
+    """A title that makes a promise, compact enough to sit in the water below a reflection.
+
+    Small kanji between hairlines, then two lines of capitals.  The numeral is set in the
+    Mincho face, whose figures are lining, at the height of the Garamond capitals beside it.
+    """
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    cx = W / 2
+    kf = font(MINCHO, 46)
+    kw = centred(d, top, "京都", kf, 30)
+    for sign in (-1, 1):
+        x0 = cx + sign * (kw / 2 + 34)
+        d.line([(x0, top + 34), (x0 + sign * 110, top + 34)], fill=(255, 255, 255, 215), width=3)
+    caps = font(LATIN_HEAVY, 72)
+    cap_height = -caps.getbbox("K", anchor="ls")[1]
+    size = 60
+    while -font(MINCHO_BOLD, size + 1).getbbox(count, anchor="ls")[1] <= cap_height:
+        size += 1
+    runs = [(c, font(MINCHO_BOLD, size)) for c in count] + [(c, caps) for c in " " + line1]
+    tracking = 10
+    width = sum(d.textlength(c, font=f) for c, f in runs) + tracking * (len(runs) - 1)
+    x, baseline = cx - width / 2, top + 142
+    for c, f in runs:
+        d.text((x, baseline), c, font=f, fill=WHITE, anchor="ls")
+        x += d.textlength(c, font=f) + tracking
+    centred(d, baseline + 26, line2, font(LATIN_HEAVY, 51), 12)
+    return with_shadow(layer, blur=18, strength=0.8)
+
+
 def place_label(number, latin, kanji, total=5, cy=1345):
     """Numbered place card in the lower third: 1 / 5, name, kanji.
 

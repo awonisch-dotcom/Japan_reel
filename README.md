@@ -22,6 +22,7 @@ same order in every cut; these cuts are defined in `reel/build.py`:
 | `song16` | 16 s | The same eight scenes, re-timed to the beats of the song the reel is posted with |
 | `song16_daigo` | 16 s | `song16` opening on the sunlit side of the Daigo-ji hall instead of the pond |
 | `song16_kinkaku` | 16 s | `song16` opening on Kinkaku-ji, where it also ends, so that it loops without a seam |
+| `song14_cuts` | 13.7 s | A try-out in the opposite style: hard cuts every two beats, a wide and a closer view of each temple |
 
 `serene30`, shot by shot:
 
@@ -107,6 +108,20 @@ two ends of the timeline, so the last frame and the first are consecutive
 frames of the same take. Only the type changes there: the Kinkaku-ji name fades
 in the last fifth of a second, the title in the first, and the dark bands
 behind them cross-fade across the loop point.
+
+`song14_cuts` tries the opposite of the serene cuts, on the same song. Every
+shot lasts two beats (about a second) and ends on a hard cut. Each temple gets
+one bar, so it changes with the chord, and two shots: a wide and a closer view
+(the sunlit side of the Daigo-ji hall with its bridge, a maple before the
+Eikando roof, the koi at Ruriko-in, maple leaves in focus with Tsūten-kyō
+behind them, the Golden Pavilion up close). The closer views are crops of the
+phone's wide frames, up to about 1.5×, so they are softer than the wides. The
+Ruriko-in mirror table is cropped so that the window and its reflection fill
+the frame, with none of the dark interior left around them. The title makes a
+promise ("5 Kyoto temples worth it in autumn") and holds over the pavilion and
+two teaser shots; it is compact enough to sit in the water below the
+pavilion's reflection. Like `song16_kinkaku` it opens and closes on Kinkaku-ji
+as one take, and it ends on the bar line where the song returns to A minor.
 
 Craft notes:
 
