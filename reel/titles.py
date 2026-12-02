@@ -16,8 +16,11 @@ LATIN_BOLD = "CormorantGaramond-600.ttf"
 LATIN_HEAVY = "CormorantGaramond-700.ttf"
 MINCHO = "ShipporiMincho-500.ttf"
 MINCHO_BOLD = "ShipporiMincho-600.ttf"
+SANS = "Inter-700.ttf"          # the plain style: type as someone would set it in the Instagram editor
+GOTHIC = "NotoSansJP-500.ttf"
 WHITE = (255, 255, 255, 255)
 SOFT = (255, 255, 255, 215)
+FIRM = (255, 255, 255, 238)
 
 
 def font(name, size):
@@ -114,4 +117,32 @@ def place_label(number, latin, kanji, total=5, cy=1345):
         d.line([(x0, cy - 110), (x0 + sign * 70, cy - 110)], fill=(255, 255, 255, 225), width=3)
     centred(d, cy - 82, latin.upper(), font(LATIN_HEAVY, 82), 13)
     centred(d, cy + 21, kanji, font(MINCHO_BOLD, 48), 24)
+    return with_shadow(layer, blur=16, strength=0.85)
+
+
+def plain_title(lines=("5 Kyoto temples", "for autumn"), cy=1378, size=100, leading=1.16):
+    """The title as plain words: bold sans, sentence case, no kanji, no hairlines.
+
+    Larger than the promise card, so that it reads in the first half second on a phone.
+    """
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    fnt = font(SANS, size)
+    step = size * leading
+    # centre the block of lines on cy by its capitals: first baseline to last baseline, plus one cap height
+    cap = -fnt.getbbox("K", anchor="ls")[1]
+    baseline = cy - (step * (len(lines) - 1) - cap) / 2
+    for line in lines:
+        d.text((W / 2, baseline), line, font=fnt, fill=WHITE, anchor="ms")
+        baseline += step
+    return with_shadow(layer, blur=18, strength=0.8)
+
+
+def plain_label(number, latin, kanji, total=5, cy=1345, size=88):
+    """The place card in the plain style: 1 / 5, name, kanji, in the same sans as the title."""
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.text((W / 2, cy - 92), f"{number} / {total}", font=font(SANS, 42), fill=FIRM, anchor="ms")
+    d.text((W / 2, cy + 4), latin, font=font(SANS, size), fill=WHITE, anchor="ms")
+    centred(d, cy + 28, kanji, font(GOTHIC, 44), 10, fill=FIRM)
     return with_shadow(layer, blur=16, strength=0.85)

@@ -271,8 +271,10 @@ CUTS["song16_kinkaku"] = _song16(
 # still opens and closes on Kinkaku-ji as one continuous take, and the title holds over the
 # pavilion and two teaser shots, a bar and the intro.  13.7 s, ending on the bar line where
 # the song returns to A minor.  It also carries more colour than the serene cuts (`vibrance`).
+# Its type is plain (`plain_type`): a bold sans in sentence case, as someone would set it in the
+# Instagram editor, where the serene cuts have serif capitals, kanji and hairlines.
 CUTS["song14_cuts"] = dict(
-    end=beat(24), dissolve=0, fade_in=0, fade_out=0, loop=True, band_gap=0.3, vibrance=0.45,
+    end=beat(24), dissolve=0, fade_in=0, fade_out=0, loop=True, band_gap=0.3, vibrance=0.45, plain_type=True,
     shots=[
         # the title bar: two teasers from Ruriko-in.  First the red window, from a second clip
         # of the room taken further back: the maples over the railing and their reflection in
@@ -307,7 +309,7 @@ CUTS["song14_cuts"] = dict(
         dict(KINKAKU, name="kinkaku", at=beat(20), start=0.60, zoom=(1.00, 1.04), sat=1.18, lift=1.10),
     ],
     text=[
-        ("promise", dict(line2="FOR AUTUMN", size2=72, tracking2=10, top=1262, gap2=16), 0.0, beat(4), 0.2, 0.10),
+        ("promise", None, 0.0, beat(4), 0.2, 0.10),
         place(1, "Daigo-ji", "醍醐寺", beat(4) - 0.02, beat(8), 0.10, 0.10),
         place(2, "Eikando", "永観堂", beat(8) - 0.02, beat(12), 0.10, 0.10),
         place(3, "Ruriko-in", "瑠璃光院", beat(12) - 0.02, beat(16), 0.10, 0.10),
@@ -780,21 +782,24 @@ def smooth(u):
 
 
 class TextLayers:
-    def __init__(self, text, band_gap=0.6, title_cy=None, loop=None):
-        """`loop`: length of a looping reel; the dark bands then cross-fade across the loop point."""
+    def __init__(self, text, band_gap=0.6, title_cy=None, loop=None, plain=False):
+        """`loop`: length of a looping reel; the dark bands then cross-fade across the loop point.
+        `plain`: the type in plain sans, as set in the Instagram editor, in place of the serif cards."""
         self.loop = loop
         self.promise_top = next((p.get("top", 1272) for k, p, *_ in text if k == "promise" and p), 1272)
         self.items = []   # (rgba, box, t0, t1, fade_in, fade_out)
+        centres = {}      # kind -> middle row of its type
         runs = {}         # kind -> [[t0, t1, fade_in, fade_out]]: one band per run of consecutive labels
         for kind, payload, t0, t1, fi, fo in text:
             if kind == "title":
                 layer = titles.title_card() if title_cy is None else titles.title_card(cy=title_cy)
             elif kind == "promise":  # payload: wording and placement, if not the card's own
-                layer = titles.promise_card(**(payload or {}))
+                layer = (titles.plain_title if plain else titles.promise_card)(**(payload or {}))
             else:
-                layer = titles.place_label(*payload, total=PLACES)
+                layer = (titles.plain_label if plain else titles.place_label)(*payload, total=PLACES)
             arr = np.asarray(layer, np.float32) / 255.0
             ys, xs = np.nonzero(arr[..., 3] > 0)
+            centres.setdefault(kind, (ys.min() + ys.max()) / 2)
             self.items.append((arr, (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1), t0, t1, fi, fo))
             spans = runs.setdefault(kind, [])
             if spans and t0 - spans[-1][1] <= band_gap:  # the band holds steady while one name replaces another
@@ -811,6 +816,8 @@ class TextLayers:
                 cy += title_cy - TITLE_CY
             if kind == "promise":
                 cy += self.promise_top - 1272
+            if plain:  # the band sits behind the type itself
+                cy = centres[kind]
             band = (strength * np.exp(-((y - cy) ** 2) / (2 * sigma ** 2)) * across)[..., None]
             for t0, t1, fi, fo in spans:
                 self.bands.append((band, t0 - SCRIM_LEAD, t1 + SCRIM_LEAD, fi + SCRIM_LEAD, fo + SCRIM_LEAD))
@@ -871,28 +878,33 @@ def main():
     ap.add_argument("--preview", action="store_true", help="fast half-size SDR proxy")
     ap.add_argument("--only", help="render a single shot by name (no dissolves)")
     ap.add_argument("--no-text", action="store_true")
+    ap.add_argument("--untitled-out", help="also write a copy without the title (place names kept) in the same pass, "
+                                           "for a title added in the Instagram editor")
     args = ap.parse_args()
 
     set_look(args.look)
     cut = CUTS[args.cut]
     shots, total, timing = timeline(cut)
-    text = None if args.no_text else TextLayers(cut["text"], cut.get("band_gap", 0.6), cut.get("title_cy"),
-                                                cut["end"] if cut.get("loop") else None)
+
+    def layers(text):
+        return TextLayers(text, cut.get("band_gap", 0.6), cut.get("title_cy"), cut["end"] if cut.get("loop") else None,
+                          cut.get("plain_type", False))
+
+    text = None if args.no_text else layers(cut["text"])
     if args.only:
         shots = [s for s in shots if s["name"] == args.only]
         if not shots:
             sys.exit(f"no shot named {args.only} in {args.cut}")
     first, last = (shots[0]["t0"], shots[-1]["t1"]) if args.only else (0, total)
     music = None if args.only else args.music
-    # (encoder, level of white type): the standard-range copy gets brighter type than the HDR master
-    if args.preview:
-        outputs = [(encoder(args.out, music, "preview"), SDR_TEXT_WHITE)]
-    elif args.look == "cinematic":  # a standard-range master; there is no HDR version of this look
-        outputs = [(encoder(args.out, music, "sdr"), SDR_TEXT_WHITE)]
-    else:
-        outputs = [(encoder(args.out, music, "hdr"), TEXT_WHITE)]
-        if args.sdr_out:
-            outputs.append((encoder(args.sdr_out, music, "sdr"), SDR_TEXT_WHITE))
+    # (encoder, level of white type, type): the standard-range copy gets brighter type than the HDR master
+    mode = "preview" if args.preview else "sdr" if args.look == "cinematic" else "hdr"  # no HDR cinematic look
+    outputs = [(encoder(args.out, music, mode), TEXT_WHITE if mode == "hdr" else SDR_TEXT_WHITE, text)]
+    if mode == "hdr" and args.sdr_out:
+        outputs.append((encoder(args.sdr_out, music, "sdr"), SDR_TEXT_WHITE, text))
+    if args.untitled_out:
+        outputs.append((encoder(args.untitled_out, music, mode), outputs[0][1],
+                        layers([t for t in cut["text"] if t[0] == "place"])))
     rng = np.random.default_rng(1)
 
     live = []  # (shot, generator) currently on screen, oldest first
@@ -915,14 +927,14 @@ def main():
         if GRAIN:
             frame = add_grain(frame, rng)
         fade = 1.0 if args.only else smooth((k + 1) / timing["fade_in"]) * smooth((total - k) / timing["fade_out"])
-        for i, (enc, white) in enumerate(outputs):
+        for i, (enc, white, type_) in enumerate(outputs):
             out = frame if i == len(outputs) - 1 else frame.copy()
-            if text is not None:
-                out = text.apply(out, k / FPS, white)
+            if type_ is not None:
+                out = type_.apply(out, k / FPS, white)
             if fade < 1.0:
                 out = out * fade
             enc.stdin.write((np.clip(out, 0, 1) * 65535 + 0.5).astype(np.uint16).tobytes())
-    for enc, _ in outputs:
+    for enc, *_ in outputs:
         enc.stdin.close()
         if enc.wait() != 0:
             sys.exit("encoder failed")

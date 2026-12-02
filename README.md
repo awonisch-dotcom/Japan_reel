@@ -147,6 +147,14 @@ up, and the strongest reds, the first to turn neon, stay where they are.
 At 0.45, colourfulness rises by 7 to 17 % per shot, while the share of the
 picture at the gamut edge grows by less than one percentage point.
 
+Its type is plain (`plain_type`), so that the reel reads as someone sharing a
+trip and not as an advert: "5 Kyoto temples for autumn" in a bold sans, in
+sentence case, about three quarters of the frame wide, with no kanji line and
+no hairlines above it; the place cards keep their layout (1 / 5, name, kanji)
+in the same face. The serene cuts keep the serif capitals. `--untitled-out`
+writes a second copy without the title in the same pass, place names kept,
+for a title added in the Instagram editor.
+
 In the song-timed cuts the Ruriko-in mirror table is cropped to the window and
 its reflection, so that they fill the frame with none of the dark room left
 around them, and the shot uses the first two seconds of the pan, before a post
@@ -204,11 +212,12 @@ python3 reel/cover.py --clips <original clips> --out output/cover.jpg   # the Da
 `--sdr-out` writes the standard-range copy in the same pass; with `--look
 cinematic`, `--out` is itself the standard-range master. `build.py
 --preview` renders a half-size standard-range proxy; `--only <shot>` renders
-one shot; omitting `--music` writes a silent master. The shot lists,
+one shot; `--untitled-out <file>` also writes a copy without the title;
+omitting `--music` writes a silent master. The shot lists,
 dissolve points and title timings are the `CUTS` table at the top of
 `reel/build.py`.
 
 ## Credits
 
 - Soundfont: FluidR3_GM by Frank Wen (MIT licence).
-- Fonts: Cormorant Garamond and Shippori Mincho (SIL Open Font License).
+- Fonts: Cormorant Garamond, Shippori Mincho, Inter and Noto Sans JP (SIL Open Font License).
