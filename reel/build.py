@@ -278,9 +278,11 @@ CUTS["song14_cuts"] = dict(
         dict(clip="20261128_114642", stab=12, name="tease_maple", at=beat(0), start=2.60, sat=0.85),
         # (its pink maple is the first thing to go magenta, so it takes less of the extra colour)
         dict(clip="20261128_094225", stab=12, name="tease_moss", at=beat(2), start=8.40, sat=1.05, vibrance=0.30),
-        # 1 Daigo-ji: the hall across the pond, then its sunlit side with the bridge
+        # 1 Daigo-ji: the hall across the pond, then the small waterfalls under the maples
         dict(DAIGO_FRONT, name="daigo_wide", at=beat(4), start=7.20, zoom=(1.00, 1.02), focus=(0.50, 0.30), sat=0.90),
-        dict(DAIGO_SUN, name="daigo_close", at=beat(6), start=3.40, zoom=(1.32, 1.32), focus=(0.38, 0.36), sat=0.92),
+        # (cropped in so the falls read on a phone; its greens were the neon ones, so less extra colour)
+        dict(POND, name="daigo_falls", at=beat(6), start=8.00, zoom=(1.23, 1.26), focus=(0.50, 0.20), sat=0.80,
+             red_hue=3.0, vibrance=0.25),
         # 2 Eikando: the pond in the rain, then a maple before the temple roof
         dict(EIKAN_RAIN, name="eikan_wide", at=beat(8), start=1.30, zoom=(1.00, 1.02), sat=0.95),
         dict(EIKAN_ROOF, name="eikan_close", at=beat(10), start=1.40, zoom=(1.035, 1.015), sat=0.80, red_hue=1.0,

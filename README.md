@@ -115,8 +115,8 @@ with both lines at one size, in the water below the pavilion's reflection.
 `song14_cuts` tries the opposite of the serene cuts, on the same song: hard
 cuts on the beat, and each temple filling one bar so that it changes with the
 chord. Where the footage has two clips of a temple it gets two shots of two
-beats, about a second each (the Daigo-ji hall across the pond and its sunlit
-side with the bridge; the Eikando pond and a maple before the temple roof; the
+beats, about a second each (the Daigo-ji hall across the pond and the small
+waterfalls under the maples; the Eikando pond and a maple before the temple roof; the
 Ruriko-in mirror table and the koi; at Tofuku-ji the view of Tsūten-kyō and a
 maple over a sub-temple gate). No clip appears twice: Kinkaku-ji has one good
 clip, so it gets one shot of a whole bar. The title, "5 Kyoto temples for autumn",
