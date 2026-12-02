@@ -60,6 +60,12 @@ Each cut can be rendered in two looks (`--look`):
   - Each clip has a saturation trim, and the two clips whose maples sit
     furthest from the rest get their reds turned a few degrees, so reds and
     greens match from shot to shot.
+  - In the song-timed cuts the shots are also matched for how much colour
+    they carry. Kinkaku-ji (evening light on dark water) and Tofuku-ji (a dark
+    foreground under a white sky) measured about two thirds of the others, so
+    those two get their shadows and mid-tones opened (`lift`) and more colour,
+    and the three most vivid shots a little less. Colourfulness across the
+    shots now spans a factor of 1.13, down from 1.68.
   - Then a film grade (a soft toe and shoulder, cool shadows against warm
     highlights), a slightly stronger vignette and light sharpening. No grain.
 

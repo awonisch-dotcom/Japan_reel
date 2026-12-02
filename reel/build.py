@@ -199,20 +199,25 @@ CUTS = {
     # across the first of these, over the hall, until the Daigo-ji name replaces it two beats
     # later.  Second scenes come in on a soft cut: at Eikando one beat after the chord has moved,
     # at Ruriko-in on the chord change itself, so the window and the koi pond get a bar each.
+    # The shots are also matched for how much colour they carry.  Kinkaku-ji (evening light on
+    # dark water) and Tofuku-ji (a dark foreground under a white sky) measured about two thirds
+    # of the others, so those two get their shadows opened (`lift`) and more colour, and the
+    # three most vivid shots a little less.
     "song16": dict(
         end=16.0, dissolve=15, fade_in=0, fade_out=0,
         band_gap=0.3,  # the dark band behind the type leaves with a name that fades out early
         shots=[
             dict(POND, name="pond", at=0.0, start=5.74, sat=0.80, red_hue=3.0),
             dict(DAIGO_FRONT, name="daigo", at=beat(0), start=5.10, zoom=(1.00, 1.015), focus=(0.50, 0.30),
-                 sat=0.95, mix=8),                                              # the bass enters
+                 sat=0.90, mix=8),                                              # the bass enters
             dict(EIKAN_RAIN, name="eikan_rain", at=beat(6), start=1.20, zoom=(1.00, 1.02), sat=0.95),
             dict(EIKAN_ROOF, name="eikan_roof", at=beat(9), start=1.00, zoom=(1.035, 1.00), sat=0.80,
                  red_hue=1.0, exposure=1.2, mix=5),
-            dict(RURI, name="ruri_gold", at=beat(12), start=0.10, sat=0.90),      # bar line
-            dict(RURI_KOI, name="ruri_koi", at=beat(16), start=1.00, zoom=(1.00, 1.035), sat=0.92, mix=5),  # F
-            dict(TOFUKU, name="tofuku", at=beat(20), start=4.30, slow=(0, 3), sat=0.82, red_hue=2.5),  # G
-            dict(KINKAKU, name="kinkaku", at=beat(24), start=0.80, zoom=(1.00, 1.03), sat=0.95, mix=21),  # Am
+            dict(RURI, name="ruri_gold", at=beat(12), start=0.10, sat=0.84),      # bar line
+            dict(RURI_KOI, name="ruri_koi", at=beat(16), start=1.00, zoom=(1.00, 1.035), sat=0.90, mix=5),  # F
+            dict(TOFUKU, name="tofuku", at=beat(20), start=4.30, slow=(0, 3), sat=0.88, lift=1.28, red_hue=2.5),  # G
+            dict(KINKAKU, name="kinkaku", at=beat(24), start=0.80, zoom=(1.00, 1.03), sat=1.18, lift=1.10,
+                 mix=21),                                                       # Am
         ],
         text=[
             ("title", None, -0.5, beat(2) + 0.06, 0.4, 0.22),
@@ -248,7 +253,7 @@ CUTS["song16_daigo"] = _song16(
 CUTS["song16_kinkaku"] = _song16(
     loop=True, title_cy=1232,
     shots=CUTS["song16"]["shots"][1:-1] + [
-        dict(KINKAKU, name="kinkaku", at=beat(24), start=0.80, zoom=(1.00, 1.045), sat=0.95, mix=21)],
+        dict(KINKAKU, name="kinkaku", at=beat(24), start=0.80, zoom=(1.00, 1.045), sat=1.18, lift=1.10, mix=21)],
     text=[("title", None, 0.0, beat(2) + 0.06, 0.2, 0.22)] + CUTS["song16"]["text"][1:-1] + [
         place(5, "Kinkaku-ji", "金閣寺", beat(24), 16.0, 0.18, 0.2)],
 )
@@ -405,8 +410,12 @@ GAMUT_KNEE = 0.72  # colours within this share of the way to the sRGB edge are l
 _K = np.float32(1 / np.sqrt(3))
 
 
-def colour(frame, sat=1.0, fit=False, red_hue=0.0):
+def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0):
     """uint16 HLG frame -> float32 HLG signal, with colour handled in linear light.
+
+    `lift` above 1 opens the shadows and mid-tones and leaves the highlights where they are:
+    a gamma on the luminance signal, with each pixel's colour scaled along with it, so a dark
+    shot comes up without its sky clipping or its colours washing out.
 
     Saturation scales each pixel's colour about its own luminance.  `red_hue` turns the reds
     only, by that many degrees toward orange (negative: toward crimson), which is how the
@@ -416,6 +425,12 @@ def colour(frame, sat=1.0, fit=False, red_hue=0.0):
     """
     rgb = _LIN16F[frame] @ _M_709.T
     y = (rgb @ _LUMA)[..., None]
+    if lift != 1.0:
+        y0 = np.maximum(y, 1e-6)
+        v = np.where(y0 <= 1 / 12, np.sqrt(3 * y0), _A * np.log(np.maximum(12 * y0 - _B, 1e-6)) + _C)
+        v = np.clip(v, 0, 1) ** (1.0 / lift)
+        y = np.where(v <= 0.5, v * v / 3, (np.exp((v - _C) / _A) + _B) / 12).astype(np.float32)
+        rgb = rgb * (y / y0)
     chroma = rgb - y
     if sat != 1.0:
         chroma *= sat
@@ -620,6 +635,7 @@ def render_shot(shot, clips_dir):
     z0, z1 = shot.get("zoom", (1.0, 1.0))
     focus = shot.get("focus", (0.5, 0.5))
     grade = shot.get("sat", 1.0) * LOOK_SAT
+    lift = shot.get("lift", 1.0)
     red_hue = shot.get("red_hue", 0.0) if GAMUT_FIT else 0.0
     for i in range(n):
         f, frames[i] = frames[i], None  # release as we go
@@ -629,8 +645,8 @@ def render_shot(shot, clips_dir):
         if blur[i].max() > 1.25:
             f = cv2.sepFilter2D(f, -1, box_kernel(blur[i, 0]), box_kernel(blur[i, 1]), borderType=cv2.BORDER_REPLICATE)
         f = affine(f, z, focus, tuple(shifts[i]))
-        if grade != 1.0 or GAMUT_FIT:
-            f = colour(f, grade, GAMUT_FIT, red_hue)
+        if grade != 1.0 or lift != 1.0 or GAMUT_FIT:
+            f = colour(f, grade, GAMUT_FIT, red_hue, lift)
         else:
             f = f.astype(np.float32) / 65535.0
         yield bloom(f * VIG)
