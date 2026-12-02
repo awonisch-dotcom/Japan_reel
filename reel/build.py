@@ -277,12 +277,15 @@ CUTS["song14_cuts"] = dict(
     end=beat(24), dissolve=0, fade_in=0, fade_out=0, loop=True, band_gap=0.3, vibrance=0.45,
     shots=[
         # the title bar: two teasers from Ruriko-in.  First the far end of the mirror-table pan,
-        # the red window and its reflection: the phone renders this maple magenta, so its reds are
-        # turned back; it is enlarged, so it gets no shutter blur and some sharpening.  Then the
-        # moss garden (its pink maple is the first thing to go magenta, so less extra colour).
-        dict(RURI, name="tease_red", at=beat(0), start=10.60, zoom=(1.38, 1.38), focus=(0.50, 0.32), sat=0.84,
-             red_hue=8.0, vibrance=0.30, shutter=0.0, sharpen=0.8),
-        dict(clip="20261128_094225", stab=12, name="tease_moss", at=beat(2), start=8.40, sat=1.05, vibrance=0.30),
+        # the red window and its reflection.  The phone renders these maples pink to lilac and
+        # pale, so their hues are pulled back to red (`depink`) and the shot gets more colour and
+        # darker mid-tones, until its reds sit with the maples of the other shots.  It is
+        # enlarged, so it gets no shutter blur and some sharpening.  Then the moss garden, whose
+        # maple has the same cast.
+        dict(RURI, name="tease_red", at=beat(0), start=10.60, zoom=(1.38, 1.38), focus=(0.50, 0.32), sat=1.22,
+             lift=0.83, red_hue=3.0, depink=6.0, shutter=0.0, sharpen=0.8),
+        dict(clip="20261128_094225", stab=12, name="tease_moss", at=beat(2), start=8.40, sat=1.05, vibrance=0.30,
+             depink=3.0),
         # 1 Daigo-ji: the hall across the pond, then the small waterfalls under the maples
         dict(DAIGO_FRONT, name="daigo_wide", at=beat(4), start=7.20, zoom=(1.00, 1.02), focus=(0.50, 0.30), sat=0.90),
         # (cropped in so the falls read on a phone; its greens were the neon ones, so less extra colour)
@@ -467,7 +470,11 @@ GAMUT_KNEE = 0.72  # colours within this share of the way to the sRGB edge are l
 _K = np.float32(1 / np.sqrt(3))
 
 
-def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0, vibrance=0.0):
+_E1 = np.array([2, -1, -1], np.float32) / np.float32(np.sqrt(6))   # the red direction, across the grey axis
+_E2 = np.array([0, 1, -1], np.float32) / np.float32(np.sqrt(2))    # green against blue
+
+
+def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0, vibrance=0.0, depink=1.0):
     """uint16 HLG frame -> float32 HLG signal, with colour handled in linear light.
 
     `lift` above 1 opens the shadows and mid-tones and leaves the highlights where they are:
@@ -483,6 +490,11 @@ def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0, vibrance=0.0):
     `vibrance` adds colour where there is room for it: a pixel gains in proportion to how far
     it still is from the sRGB edge, so muted tones come up and the strongest ones, which are
     the first to turn neon, stay where they are.
+
+    `depink` above 1 takes a pink-lilac cast out of red foliage: hues between red and blue are
+    pulled toward red (the hue's distance from red, as a share of the way to blue, is raised to
+    that power), with luminance and strength of colour kept.  Red, blue and everything on the
+    yellow and green side stay where they are.
     """
     rgb = _LIN16F[frame] @ _M_709.T
     y = (rgb @ _LUMA)[..., None]
@@ -495,6 +507,15 @@ def colour(frame, sat=1.0, fit=False, red_hue=0.0, lift=1.0, vibrance=0.0):
     chroma = rgb - y
     if sat != 1.0:
         chroma *= sat
+    if depink != 1.0:
+        c0 = chroma - chroma.mean(axis=2, keepdims=True)
+        a, b = c0 @ _E1, c0 @ _E2
+        hue = np.arctan2(b, a)                         # red 0, magenta -60 degrees, blue -120
+        u = np.clip(-hue / np.float32(2 * np.pi / 3), 0, 1)
+        new = np.where((hue < 0) & (u < 1), -(u ** depink) * np.float32(2 * np.pi / 3), hue)
+        mag = np.hypot(a, b)
+        c0 = (mag * np.cos(new))[..., None] * _E1 + (mag * np.sin(new))[..., None] * _E2
+        chroma = c0 - (c0 @ _LUMA)[..., None]
     if red_hue:
         r, g, b = chroma[..., 0], chroma[..., 1], chroma[..., 2]
         # how clearly red leads the other two channels, 0..1
@@ -711,6 +732,7 @@ def render_shot(shot, clips_dir):
     lift = shot.get("lift", 1.0)
     vibrance = shot.get("vibrance", 0.0)
     sharpen = shot.get("sharpen", 0.0)
+    depink = shot.get("depink", 1.0)
     red_hue = shot.get("red_hue", 0.0) if GAMUT_FIT else 0.0
     for i in range(n):
         f, frames[i] = frames[i], None  # release as we go
@@ -720,8 +742,8 @@ def render_shot(shot, clips_dir):
         if blur[i].max() > 1.25:
             f = cv2.sepFilter2D(f, -1, box_kernel(blur[i, 0]), box_kernel(blur[i, 1]), borderType=cv2.BORDER_REPLICATE)
         f = affine(f, z, focus, tuple(shifts[i]))
-        if grade != 1.0 or lift != 1.0 or vibrance or GAMUT_FIT:
-            f = colour(f, grade, GAMUT_FIT, red_hue, lift, vibrance)
+        if grade != 1.0 or lift != 1.0 or vibrance or depink != 1.0 or GAMUT_FIT:
+            f = colour(f, grade, GAMUT_FIT, red_hue, lift, vibrance, depink)
         else:
             f = f.astype(np.float32) / 65535.0
         if sharpen:

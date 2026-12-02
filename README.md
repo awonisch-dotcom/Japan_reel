@@ -125,7 +125,15 @@ table, then the moss garden. The table clip is the only one used twice; it is
 a pan from a gold window to a red one, and the gold end is the temple's own
 shot later on. The red window is enlarged by 1.38, so that shot gets no
 shutter blur and an unsharp mask on its luminance (`sharpen`), limited so the
-dark railing gets no halo. Like `song16_kinkaku` it opens
+dark railing gets no halo.
+
+The phone renders the maples in those two shots pink to lilac: in the red
+window, 13 % of the warm foliage measured in purple and pink hues, against
+under 1 % in the maples of the other temples. `depink` pulls hues between red
+and blue back toward red, keeping luminance and strength of colour, and
+leaves red, blue and the whole yellow and green side alone. The window shot
+also gets more saturation and darker mid-tones, because its reds were paler
+than the rest (saturation 0.49 against 0.65 to 0.69). Like `song16_kinkaku` it opens
 and closes on Kinkaku-ji as one take, and it ends on the bar line where the
 song returns to A minor.
 
