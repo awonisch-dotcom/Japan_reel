@@ -266,8 +266,10 @@ CUTS["song16_kinkaku"] = _song16(
 
 # A try-out in the opposite direction: the same song and hard cuts on the beat.  Each temple
 # fills one bar, so it changes with the chord, and gets two shots of two beats (about a second
-# each) from two different clips.  No clip appears twice: Kinkaku-ji has one good clip, so it
-# gets one shot of a whole bar.  The reel
+# each) from two different clips; Kinkaku-ji has one good clip, so it gets one shot of a whole
+# bar.  The only clip that appears twice is the Ruriko-in mirror table, a pan from a gold window
+# to a red one: the red end is a teaser under the title, the gold end is the temple's own shot.
+# The reel
 # still opens and closes on Kinkaku-ji as one continuous take, and the title holds over the
 # pavilion and two teaser shots, a bar and the intro.  13.7 s, ending on the bar line where
 # the song returns to A minor.  It also carries more colour than the serene cuts (`vibrance`).
@@ -276,8 +278,10 @@ CUTS["song14_cuts"] = dict(
     shots=[
         # the title bar: two teasers
         dict(clip="20261128_114642", stab=12, name="tease_maple", at=beat(0), start=2.60, sat=0.85),
-        # (its pink maple is the first thing to go magenta, so it takes less of the extra colour)
-        dict(clip="20261128_094225", stab=12, name="tease_moss", at=beat(2), start=8.40, sat=1.05, vibrance=0.30),
+        # (the far end of the mirror-table pan at Ruriko-in: the red window and its reflection.  The
+        # phone renders this maple magenta, so its reds are turned back and it takes less extra colour)
+        dict(RURI, name="tease_red", at=beat(2), start=10.60, zoom=(1.38, 1.38), focus=(0.50, 0.32), sat=0.84,
+             red_hue=8.0, vibrance=0.30),
         # 1 Daigo-ji: the hall across the pond, then the small waterfalls under the maples
         dict(DAIGO_FRONT, name="daigo_wide", at=beat(4), start=7.20, zoom=(1.00, 1.02), focus=(0.50, 0.30), sat=0.90),
         # (cropped in so the falls read on a phone; its greens were the neon ones, so less extra colour)

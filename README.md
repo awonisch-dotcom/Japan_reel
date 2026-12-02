@@ -118,9 +118,12 @@ chord. Where the footage has two clips of a temple it gets two shots of two
 beats, about a second each (the Daigo-ji hall across the pond and the small
 waterfalls under the maples; the Eikando pond and a maple before the temple roof; the
 Ruriko-in mirror table and the koi; at Tofuku-ji the view of Tsūten-kyō and a
-maple over a sub-temple gate). No clip appears twice: Kinkaku-ji has one good
-clip, so it gets one shot of a whole bar. The title, "5 Kyoto temples for autumn",
-holds over the pavilion and two teaser shots. Like `song16_kinkaku` it opens
+maple over a sub-temple gate). Kinkaku-ji has one good clip, so it gets one
+shot of a whole bar. The title, "5 Kyoto temples for autumn", holds over the
+pavilion and two teaser shots: a maple over the Eikando pond, and the red
+window in the Ruriko-in mirror table. That table clip is the only one used
+twice; it is a pan from a gold window to a red one, and the gold end is the
+temple's own shot later on. Like `song16_kinkaku` it opens
 and closes on Kinkaku-ji as one take, and it ends on the bar line where the
 song returns to A minor.
 
